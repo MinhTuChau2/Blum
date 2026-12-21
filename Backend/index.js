@@ -6,14 +6,7 @@ const { v2: cloudinary } = require('cloudinary');
 const streamifier = require('streamifier');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
-const nodemailer = require('nodemailer');
-const dns = require('dns');
 require('dotenv').config();
-
-// Force IPv4 DNS resolution order to prevent IPv6 ENETUNREACH errors
-if (dns.setDefaultResultOrder) {
-  dns.setDefaultResultOrder('ipv4first');
-}
 
 const Product = require('./models/Product');
 const Article = require('./models/Article');
@@ -31,60 +24,56 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-// --- Nodemailer Transporter Setup ---
-const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
-const smtpPort = parseInt(process.env.SMTP_PORT || '587', 10);
-const smtpSecure = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : smtpPort === 465;
+// --- Order Notification Email (Google Apps Script Webhook over HTTPS) ---
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 
-const transporter = nodemailer.createTransport({
-  host: smtpHost,
-  port: smtpPort,
-  secure: smtpSecure, // false for 587 (STARTTLS), true for 465 (SSL/TLS)
-  family: 4, // Force IPv4 to prevent ENETUNREACH on Render/cloud containers without IPv6
-  auth: {
-    user: process.env.SMTP_USER || process.env.EMAIL_USER,
-    pass: process.env.SMTP_PASS || process.env.EMAIL_PASS,
-  },
-  tls: {
-    rejectUnauthorized: false,
-    servername: smtpHost,
-  },
-  connectionTimeout: 15000,
-  greetingTimeout: 10000,
-  socketTimeout: 15000,
-});
-
-// Helper function to send order notification emails
+// Helper function to send order notification emails via Google Apps Script Web App
 const sendOrderEmail = async (order) => {
-  const recipientEmail = 'blummtl@gmail.com';
-  
-  const itemsHtml = order.items.map(item => `
+  const recipientEmail = process.env.ORDER_NOTIFICATION_EMAIL || 'blummtl@gmail.com';
+  const webhookUrl = process.env.EMAIL_WEBHOOK_URL;
+  const webhookSecret = process.env.EMAIL_WEBHOOK_SECRET || '';
+
+  if (!webhookUrl) {
+    console.log(`ℹ️ [Email Skipped] EMAIL_WEBHOOK_URL not set in .env. Email prepared for ${recipientEmail}`);
+    return;
+  }
+
+  const orderIdShort = order._id.toString().slice(-6);
+  const totalAmount = Number(order.total || 0).toFixed(2);
+  const items = Array.isArray(order.items) ? order.items : [];
+
+  const itemsHtml = items.map(item => `
     <tr>
-      <td style="padding: 8px; border: 1px solid #ddd;">${item.name}</td>
-      <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">${item.quantity}</td>
-      <td style="padding: 8px; border: 1px solid #ddd; text-align: right;">$${item.price}</td>
+      <td style="padding: 8px; border: 1px solid #ddd;">${escapeHtml(item.name)}</td>
+      <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">${escapeHtml(item.quantity)}</td>
+      <td style="padding: 8px; border: 1px solid #ddd; text-align: right;">$${escapeHtml(item.price)}</td>
     </tr>
   `).join('');
+
+  const itemsText = items.map(item => `- ${item.name} x${item.quantity} ($${item.price})`).join('\n');
 
   const addressString = order.shippingAddress && order.shippingAddress.street
     ? `${order.shippingAddress.street}, ${order.shippingAddress.city}, ${order.shippingAddress.state} ${order.shippingAddress.zipCode}, ${order.shippingAddress.country}`
     : 'N/A';
 
-  const mailOptions = {
-    from: `"Blum Store" <${process.env.SMTP_USER || 'no-reply@blum.com'}>`,
-    to: recipientEmail,
-    subject: `🛒 New Order Received! (#${order._id.toString().slice(-6)})`,
-    html: `
+  const subject = `🛒 New Order Received! (#${orderIdShort})`;
+  const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
         <h2 style="color: #ff7b00; text-align: center;">🌼 New Order Notification - Blum</h2>
         <p>A new order has just been placed on your website!</p>
         
         <h3>Customer Details:</h3>
-        <p><strong>Name:</strong> ${order.customerName || 'N/A'}</p>
-        <p><strong>Email:</strong> ${order.customerEmail}</p>
-        <p><strong>Phone:</strong> ${order.customerPhone || 'N/A'}</p>
-        <p><strong>Shipping Address:</strong> ${addressString}</p>
-        <p><strong>Payment Status:</strong> ${order.paymentStatus || 'unpaid'}</p>
+        <p><strong>Name:</strong> ${escapeHtml(order.customerName || 'N/A')}</p>
+        <p><strong>Email:</strong> ${escapeHtml(order.customerEmail)}</p>
+        <p><strong>Phone:</strong> ${escapeHtml(order.customerPhone || 'N/A')}</p>
+        <p><strong>Shipping Address:</strong> ${escapeHtml(addressString)}</p>
+        <p><strong>Payment Status:</strong> ${escapeHtml(order.paymentStatus || 'unpaid')}</p>
 
         <h3>Order Items:</h3>
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
@@ -100,22 +89,61 @@ const sendOrderEmail = async (order) => {
           </tbody>
         </table>
 
-        <h3 style="text-align: right; color: #222;">Total: $${order.total.toFixed(2)}</h3>
+        <h3 style="text-align: right; color: #222;">Total: $${totalAmount}</h3>
         <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
-        <p style="font-size: 12px; color: #888; text-align: center;">This notification was automatically sent to blummtl@gmail.com</p>
+        <p style="font-size: 12px; color: #888; text-align: center;">This notification was automatically sent to ${escapeHtml(recipientEmail)}</p>
       </div>
-    `,
-  };
+    `;
+
+  const text = [
+    `New Order Notification - Blum (#${orderIdShort})`,
+    '',
+    `Name: ${order.customerName || 'N/A'}`,
+    `Email: ${order.customerEmail}`,
+    `Phone: ${order.customerPhone || 'N/A'}`,
+    `Shipping Address: ${addressString}`,
+    `Payment Status: ${order.paymentStatus || 'unpaid'}`,
+    '',
+    'Order Items:',
+    itemsText,
+    '',
+    `Total: $${totalAmount}`,
+  ].join('\n');
 
   try {
-    if (process.env.SMTP_USER || process.env.EMAIL_USER) {
-      await transporter.sendMail(mailOptions);
-      console.log(`✉️ Order email notification sent to ${recipientEmail}`);
-    } else {
-      console.log(`ℹ️ [Email Skipped] SMTP credentials not set in .env. Email body prepared for ${recipientEmail}`);
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret: webhookSecret,
+        to: recipientEmail,
+        replyTo: order.customerEmail,
+        subject,
+        text,
+        html,
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+
+    const rawBody = await response.text();
+    let result = null;
+    try {
+      result = JSON.parse(rawBody);
+    } catch (_) {
+      // Apps Script returns HTML if URL/permissions/deployment are misconfigured
     }
+
+    if (!response.ok || !result || result.ok !== true) {
+      throw new Error(
+        result && result.error
+          ? result.error
+          : `Webhook returned HTTP ${response.status}: ${rawBody.slice(0, 200)}`
+      );
+    }
+
+    console.log(`✉️ Order email notification sent to ${recipientEmail}`);
   } catch (err) {
-    console.error('❌ Failed to send order email:', err);
+    console.error('❌ Failed to send order email:', err.message || err);
   }
 };
 
