@@ -21,16 +21,64 @@
   border-bottom: 1px solid #ccc;
 }
 
+.checkout-total {
+  margin: 1rem 0 1.5rem;
+}
+
+.checkout-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.checkout-form h3 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.checkout-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-weight: 500;
+}
+
+.checkout-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font-size: 0.95rem;
+}
+
+.checkout-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+@media (max-width: 520px) {
+  .checkout-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .checkout-container button {
   margin-top: 1rem;
   padding: 0.75rem 1.5rem;
-  background:Black;
+  background: black;
   color: white;
   border: none;
   border-radius: 5px;
   cursor: pointer;
 }
 
-.checkout-container button:hover {
+.checkout-container button:hover:not(:disabled) {
   background: green;
+}
+
+.checkout-container button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
