@@ -15,6 +15,10 @@ import flower5 from './assets/red_flower.png';
 import aboutIcon from './assets/About.png'; // Adjust the path if needed
 import Checkout from './pages/Checkout';
 import Success from './pages/Success';
+import Cart from './pages/Cart';
+import { CartProvider } from './context/CartContext';
+import { ToastProvider } from './components/Toast';
+import ScrollToTop from './components/ScrollToTop';
 function RotatingFlowers({ zIndex }) {
   const flowerImages = [flower1, flower2, flower3, flower4, flower5];
   const flowerCount = 7;
@@ -133,12 +137,13 @@ function AppWrapper() {
     </a>
   </footer>
 
+  <Cart />
   </div>
   
 
   );
 
-  
+
 
 
 }
@@ -146,7 +151,12 @@ function AppWrapper() {
 function App() {
   return (
     <BrowserRouter>
-      <AppWrapper />
+      <CartProvider>
+        <ToastProvider>
+          <ScrollToTop />
+          <AppWrapper />
+        </ToastProvider>
+      </CartProvider>
     </BrowserRouter>
   );
 }

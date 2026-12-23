@@ -7,8 +7,62 @@
   min-height: 10vh;
   display: flex;
   flex-direction: column;
- 
   align-items: center;
+}
+
+/* Order confirmation summary */
+.success-summary {
+  width: 100%;
+  max-width: 440px;
+  margin: 0.5rem 0 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 2px solid #333333;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.88);
+  text-align: left;
+}
+
+.success-order-id {
+  margin: 0 0 0.5rem;
+}
+
+.success-items {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.success-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px dashed #dddddd;
+  font-size: 0.95rem;
+}
+
+.success-items li:last-child {
+  border-bottom: none;
+}
+
+.success-total {
+  margin: 0.5rem 0;
+  text-align: right;
+}
+
+.success-shipping {
+  margin: 0.5rem 0;
+  color: #444444;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.success-note {
+  margin: 0.5rem 0 1rem;
+  max-width: 440px;
+  color: #555555;
+  font-size: 0.9rem;
+  line-height: 1.45;
 }
 
 /* Subtle animated background */
