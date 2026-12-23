@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './About.css';
 import Orange from "../assets/ORNGE.png";
+import { getImageUrl } from '../utils/imageUrl';
 
-const API_BASE = process.env.REACT_APP_API_URL || 'https://blum-backend.onrender.com';
+const API_BASE = process.env.VITE_API_URL || 'https://blum-backend.onrender.com';
 
 const About = () => {
   const [text, setText] = useState('');
@@ -187,7 +188,7 @@ const About = () => {
                           <video src={fileUrl} controls />
                         ) : (
                           <img
-                            src={fileUrl}
+                            src={getImageUrl(fileUrl)}
                             alt="Gallery item"
                             style={{ cursor: 'zoom-in' }}
                             onClick={() => setZoomedMedia(fileUrl)}
@@ -225,7 +226,7 @@ const About = () => {
               }}
             >
               <img
-                src={zoomedMedia}
+                src={getImageUrl(zoomedMedia)}
                 alt="Zoomed"
                 style={{
                   maxWidth: '90%',

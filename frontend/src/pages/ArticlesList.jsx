@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import './ArticleList.css';
 import Orange from "../assets/ORNGE.png";
+import { getImageUrl } from '../utils/imageUrl';
 
-const API_BASE = process.env.REACT_APP_API_URL || 'https://blum-backend.onrender.com';
+const API_BASE = process.env.VITE_API_URL || 'https://blum-backend.onrender.com';
 
 const ArticleImageCarousel = ({ images, title }) => {
   const [activeIdx, setActiveIdx] = useState(0);
@@ -47,7 +48,7 @@ const ArticleImageCarousel = ({ images, title }) => {
     >
       <div className="carousel-main-image-wrapper">
         <img
-          src={images[activeIdx]}
+          src={getImageUrl(images[activeIdx])}
           alt={`${title} - view ${activeIdx + 1}`}
           style={{ width: '100%', maxHeight: '420px', objectFit: 'cover', borderRadius: '8px', display: 'block' }}
         />

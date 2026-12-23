@@ -4,8 +4,9 @@ import './ProductList.css';
 import Orange from "../assets/ORNGE.png";
 import { useCart } from '../context/CartContext';
 import { useToast } from '../components/Toast';
+import { getImageUrl } from '../utils/imageUrl';
 
-const API_BASE = process.env.REACT_APP_API_URL || 'https://blum-backend.onrender.com';
+const API_BASE = process.env.VITE_API_URL || 'https://blum-backend.onrender.com';
 
 const ProductImageCarousel = ({ images, productName, setZoomImage, isSoldOut }) => {
   const [activeIdx, setActiveIdx] = useState(0);
@@ -50,7 +51,7 @@ const ProductImageCarousel = ({ images, productName, setZoomImage, isSoldOut }) 
     >
       <div className="carousel-main-image-wrapper">
         <img
-          src={images[activeIdx]}
+          src={getImageUrl(images[activeIdx])}
           alt={`${productName} - view ${activeIdx + 1}`}
           className="product-image"
           style={{ filter: isSoldOut ? 'grayscale(35%) opacity(0.8)' : 'none' }}
