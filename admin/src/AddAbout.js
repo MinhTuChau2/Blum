@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from './api';
+import { useToast } from './components/Toast';
 import './AddAbout.css';
-
-const API_BASE = process.env.REACT_APP_API_URL || 'https://blum-backend.onrender.com';
 
 function AddAbout() {
   const [text, setText] = useState('');
@@ -10,6 +9,8 @@ function AddAbout() {
   const [newFiles, setNewFiles] = useState([]);
   const [externalLinks, setExternalLinks] = useState(['']);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const { showToast } = useToast();
 
   // Move link up/down
   const moveLinkUp = (index) => {
@@ -67,12 +68,16 @@ function AddAbout() {
   useEffect(() => {
     const fetchAbout = async () => {
       try {
-        const res = await axios.get(`${API_BASE}/about`);
+        setLoading(true);
+        const res = await api.get('/about');
         setText(res.data.text || '');
         setMedia(res.data.media || []);
         setExternalLinks(res.data.externalLinks && res.data.externalLinks.length > 0 ? res.data.externalLinks : ['']);
       } catch (err) {
         console.error('Error loading about:', err);
+        showToast('Failed to load About section', 'error');
+      } finally {
+        setLoading(false);
       }
     };
     fetchAbout();
@@ -97,8 +102,9 @@ function AddAbout() {
 
     try {
       setLoading(true);
-      const res = await axios.put(
-        `${API_BASE}/about`,
+      setSaving(true);
+      const res = await api.put(
+        '/about',
         formData,
         {
           headers: {
@@ -113,27 +119,39 @@ function AddAbout() {
       setExternalLinks(res.data.externalLinks && res.data.externalLinks.length > 0 ? res.data.externalLinks : ['']);
       setNewFiles([]);
       setLoading(false);
-      alert('About section updated!');
+      setSaving(false);
+      showToast('About section updated!');
     } catch (err) {
       console.error(err);
       setLoading(false);
-      alert('Error updating About section');
+      setSaving(false);
+      showToast('Error updating About section', 'error');
     }
   };
 
   // Delete media
   const handleDeleteMedia = async (url) => {
     try {
-      await axios.delete(`${API_BASE}/about/media`, {
+      await api.delete('/about/media', {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
         data: { url },
       });
       setMedia((prev) => prev.filter((item) => item !== url));
+      showToast('Media deleted');
     } catch (err) {
       console.error('Delete error:', err);
-      alert('Failed to delete file');
+      showToast('Failed to delete file', 'error');
     }
   };
+
+  if (loading) {
+    return (
+      <div className="add-about-container">
+        <h2>Edit About Section</h2>
+        <p>Loading About section…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="add-about-container">
@@ -232,8 +250,8 @@ function AddAbout() {
           />
         </div>
 
-        <button type="submit" className="submit-button" disabled={loading}>
-          {loading ? 'Saving...' : 'Save All Changes'}
+        <button type="submit" className="submit-button" disabled={loading || saving}>
+          {loading || saving ? 'Saving...' : 'Save All Changes'}
         </button>
       </form>
 

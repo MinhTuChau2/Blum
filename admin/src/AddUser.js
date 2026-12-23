@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
-import axios from 'axios';
+import api from './api';
+import { useToast } from './components/Toast';
 
 const AddUser = () => {
   const [user, setUser] = useState({ username: '', password: '' });
   const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { showToast } = useToast();
 
   const handleChange = (e) => {
     setUser({ ...user, [e.target.name]: e.target.value });
@@ -11,16 +14,23 @@ const AddUser = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
+    setMessage('');
     try {
-      await axios.post('https://blum-backend.onrender.com/users', user);
+      await api.post('/users', user);
       setMessage('✅ User created successfully!');
+      showToast('User created successfully!');
       setUser({ username: '', password: '' });
     } catch (err) {
       if (err.response && err.response.status === 409) {
         setMessage('❌ Username already exists.');
+        showToast('Username already exists.', 'error');
       } else {
         setMessage('❌ Failed to create user.');
+        showToast('Failed to create user.', 'error');
       }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -45,7 +55,9 @@ const AddUser = () => {
           required
           style={{ display: 'block', marginBottom: 10, width: '100%' }}
         />
-        <button type="submit">Create User</button>
+        <button type="submit" disabled={loading}>
+          {loading ? 'Creating...' : 'Create User'}
+        </button>
       </form>
       {message && <p>{message}</p>}
     </div>

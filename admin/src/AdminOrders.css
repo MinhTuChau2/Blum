@@ -1,69 +1,167 @@
-/* Container padding */
+/* AdminOrders.css */
+
 .admin-orders-container {
-  padding: 20px;
+  padding: 0;
   font-family: Arial, sans-serif;
-  max-width: 800px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
 }
 
-/* Order list */
 .admin-orders-list {
   list-style: none;
   padding: 0;
+  margin: 0;
 }
 
-/* Each order item */
-.admin-orders-list li {
-  background-color: #f9f9f9;
-  border-radius: 6px;
-  padding: 15px 20px;
-  margin-bottom: 20px;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+.admin-order-card {
+  background-color: #ffffff;
+  border: 1px solid #dddddd;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
 }
 
-/* Order ID, email, status labels */
-.admin-orders-list strong {
-  color: #333;
-}
-
-/* Status dropdown */
-.admin-orders-list select {
-  padding: 5px 10px;
-  border-radius: 4px;
-  border: 1px solid #ccc;
-  font-size: 1rem;
-  margin-left: 10px;
-}
-
-/* Items list inside order */
-.admin-orders-list ul {
-  margin-top: 8px;
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
   margin-bottom: 8px;
-  padding-left: 20px;
-  color: #555;
+  flex-wrap: wrap;
 }
 
-/* Delete button styling */
+.order-header div strong {
+  color: #333333;
+}
+
+.order-meta {
+  display: flex;
+  gap: 16px;
+  font-size: 0.85rem;
+  color: #555555;
+}
+
+.order-customer {
+  margin: 4px 0 8px;
+  font-size: 0.9rem;
+  color: #333333;
+}
+
+.order-customer span {
+  color: #999999;
+  margin: 0 4px;
+}
+
+.order-address {
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  color: #333333;
+  word-break: break-word;
+}
+
+.order-items {
+  margin: 8px 0;
+}
+
+.order-items ul {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.order-items li {
+  background-color: #f5f5f5;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  color: #333333;
+}
+
+.order-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  border-top: 1px solid #eeeeee;
+  padding-top: 12px;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.control-row label {
+  font-size: 0.85rem;
+  color: #555555;
+  min-width: 60px;
+}
+
+.control-row select,
+.control-row input[type="text"] {
+  padding: 4px 8px;
+  border: 1px solid #cccccc;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  min-width: 140px;
+}
+
+.control-row input[type="text"] {
+  flex: 1;
+  min-width: 160px;
+}
+
 .admin-orders-delete-btn {
-  margin-top: 10px;
+  margin-top: 4px;
   color: white;
-  background-color: #d9534f; /* Bootstrap danger red */
+  background-color: #b3261e;
   border: none;
-  padding: 8px 14px;
+  padding: 6px 14px;
   border-radius: 4px;
   font-weight: bold;
   cursor: pointer;
-  transition: background-color 0.3s ease;
+  font-size: 0.85rem;
 }
 
-/* Hover effect on delete button */
 .admin-orders-delete-btn:hover {
-  background-color: #c9302c;
+  background-color: #7f1d1d;
 }
 
-/* Horizontal rule styling */
-.admin-orders-list hr {
-  border: none;
-  border-top: 1px solid #ddd;
-  margin-top: 15px;
+.admin-orders-delete-btn:focus-visible {
+  outline: 3px solid #ff7b00;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .order-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .order-meta {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .control-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .control-row label {
+    min-width: auto;
+    margin-bottom: 2px;
+  }
+
+  .control-row select,
+  .control-row input[type="text"] {
+    min-width: auto;
+    width: 100%;
+  }
 }

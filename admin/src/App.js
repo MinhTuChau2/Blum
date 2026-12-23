@@ -1,5 +1,11 @@
 import { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Link, Navigate } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  NavLink,
+  Navigate,
+} from 'react-router-dom';
 import './App.css';
 import AddProduct from './AddProduct';
 import AddArticle from './AddArticle';
@@ -8,6 +14,7 @@ import Login from './Login';
 import ProtectedRoute from './ProtectedRoute';
 import AddAbout from './AddAbout';
 import AdminOrders from './AdminOrders';
+import { ToastProvider } from './components/Toast';
 
 function App() {
   const [auth, setAuth] = useState(false);
@@ -15,7 +22,17 @@ function App() {
   // Check for token on app load
   useEffect(() => {
     const token = localStorage.getItem('token');
-    setAuth(!!token); // Set to true if token exists
+    setAuth(!!token);
+  }, []);
+
+  // Redirect to login when a 401/403 is emitted from the API layer
+  useEffect(() => {
+    const onAuthExpired = () => {
+      localStorage.removeItem('token');
+      setAuth(false);
+    };
+    window.addEventListener('auth-expired', onAuthExpired);
+    return () => window.removeEventListener('auth-expired', onAuthExpired);
   }, []);
 
   const handleLogout = () => {
@@ -23,85 +40,98 @@ function App() {
     setAuth(false);
   };
 
+  const navLinkStyle = ({ isActive }) => ({
+    marginRight: 10,
+    color: isActive ? '#000000' : '#333333',
+    fontWeight: isActive ? 'bold' : 'normal',
+    textDecoration: 'none',
+    padding: '6px 10px',
+    borderRadius: 4,
+    backgroundColor: isActive ? '#f0f0f0' : 'transparent',
+  });
+
   return (
     <BrowserRouter>
-      {/* Show nav and logout only if logged in */}
-      {auth && (
-        <nav style={{ marginBottom: 20 }}>
-          <Link to="/add-product" style={{ marginRight: 10 }}>
-            Add Product
-          </Link>
-          <Link to="/add-article" style={{ marginRight: 10 }}>
-            Add Article
-          </Link>
-          <Link to="/add-user" style={{ marginRight: 10 }}>
-            Add User
-          </Link>
-          <Link to="/add-about" style={{ marginRight: 10 }}>
-            Add About
-          </Link>
-          <Link to="/admin-orders" style={{ marginRight: 10 }}>
-           View Orders
-          </Link>
-          <button onClick={handleLogout} style={{ marginLeft: 20 }}>
-            Logout
-          </button>
-        </nav>
-      )}
+      <ToastProvider>
+        {/* Show nav and logout only if logged in */}
+        {auth && (
+          <nav style={{ marginBottom: 20, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <NavLink to="/add-product" style={navLinkStyle}>
+              Add Product
+            </NavLink>
+            <NavLink to="/add-article" style={navLinkStyle}>
+              Add Article
+            </NavLink>
+            <NavLink to="/add-user" style={navLinkStyle}>
+              Add User
+            </NavLink>
+            <NavLink to="/add-about" style={navLinkStyle}>
+              Add About
+            </NavLink>
+            <NavLink to="/admin-orders" style={navLinkStyle}>
+              View Orders
+            </NavLink>
+            <button onClick={handleLogout} style={{ marginLeft: 20 }}>
+              Logout
+            </button>
+          </nav>
+        )}
 
-      <Routes>
-        {/* Login route - redirect to main page if already logged in */}
-        <Route
-          path="/login"
-          element={auth ? <Navigate to="/add-product" replace /> : <Login setAuth={setAuth} />}
-        />
+        <Routes>
+          {/* Login route - redirect to main page if already logged in */}
+          <Route
+            path="/login"
+            element={
+              auth ? <Navigate to="/add-product" replace /> : <Login setAuth={setAuth} />
+            }
+          />
 
-        {/* Protected routes */}
-        <Route
-          path="/add-product"
-          element={
-            <ProtectedRoute auth={auth}>
-              <AddProduct />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/add-article"
-          element={
-            <ProtectedRoute auth={auth}>
-              <AddArticle />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/add-user"
-          element={
-            <ProtectedRoute auth={auth}>
-              <AddUser />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/add-about"
-          element={
-          <ProtectedRoute auth={auth}>
-          <AddAbout />
-          </ProtectedRoute>
-          }
-        />
-        <Route
-         path="/admin-orders"
-         element={
-        <ProtectedRoute auth={auth}>
-        <AdminOrders />
-        </ProtectedRoute>
-  }
-/>
+          {/* Protected routes */}
+          <Route
+            path="/add-product"
+            element={
+              <ProtectedRoute auth={auth}>
+                <AddProduct />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/add-article"
+            element={
+              <ProtectedRoute auth={auth}>
+                <AddArticle />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/add-user"
+            element={
+              <ProtectedRoute auth={auth}>
+                <AddUser />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/add-about"
+            element={
+              <ProtectedRoute auth={auth}>
+                <AddAbout />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin-orders"
+            element={
+              <ProtectedRoute auth={auth}>
+                <AdminOrders />
+              </ProtectedRoute>
+            }
+          />
 
-
-        {/* Fallback route */}
-        <Route path="*" element={<Navigate to={auth ? '/add-product' : '/login'} replace />} />
-      </Routes>
+          {/* Fallback route */}
+          <Route path="*" element={<Navigate to={auth ? '/add-product' : '/login'} replace />} />
+        </Routes>
+      </ToastProvider>
     </BrowserRouter>
   );
 }

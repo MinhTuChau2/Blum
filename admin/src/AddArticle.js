@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from './api';
+import { useToast } from './components/Toast';
 import './AddArticle.css';
-
-const API_BASE = process.env.REACT_APP_API_URL || 'https://blum-backend.onrender.com';
 
 const AddArticle = () => {
   const [articles, setArticles] = useState([]);
@@ -12,7 +11,9 @@ const AddArticle = () => {
   const [images, setImages] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const { showToast } = useToast();
 
   useEffect(() => {
     fetchArticles();
@@ -20,10 +21,11 @@ const AddArticle = () => {
 
   const fetchArticles = async () => {
     try {
-      const res = await axios.get(`${API_BASE}/articles`);
+      const res = await api.get('/articles');
       setArticles(res.data);
     } catch (err) {
       console.error('Error fetching articles:', err);
+      showToast('Failed to load articles', 'error');
     }
   };
 
@@ -36,15 +38,17 @@ const AddArticle = () => {
 
     setIsUploading(true);
     try {
-      const res = await axios.post(`${API_BASE}/upload-multiple`, formData, {
+      const res = await api.post('/upload-multiple', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       const newUrls = res.data.imageUrls || [];
       setImages(prev => [...prev, ...newUrls]);
       setMessage('✅ Image(s) uploaded successfully');
+      showToast(`${newUrls.length} image(s) uploaded`);
     } catch (err) {
       console.error('Image upload failed:', err);
       setMessage('❌ Failed to upload image(s)');
+      showToast('Failed to upload images', 'error');
     } finally {
       setIsUploading(false);
       setTimeout(() => setMessage(''), 3000);
@@ -78,7 +82,7 @@ const AddArticle = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (isUploading) {
+    if (isUploading || saving) {
       setMessage('⏳ Please wait until images finish uploading...');
       return;
     }
@@ -92,33 +96,40 @@ const AddArticle = () => {
     };
 
     try {
+      setSaving(true);
       if (editingId) {
-        await axios.put(`${API_BASE}/articles/${editingId}`, articleData);
+        await api.put(`/articles/${editingId}`, articleData);
         setMessage('✅ Article updated successfully!');
+        showToast('Article updated');
       } else {
-        await axios.post(`${API_BASE}/articles`, articleData);
+        await api.post('/articles', articleData);
         setMessage('✅ Article added!');
+        showToast('Article added');
       }
       cancelEdit();
       fetchArticles();
     } catch (err) {
       console.error('Error saving article:', err);
       setMessage(editingId ? '❌ Could not update article' : '❌ Could not add article');
+      showToast('Failed to save article', 'error');
     }
 
     setTimeout(() => setMessage(''), 3000);
+    setSaving(false);
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this article?')) return;
 
     try {
-      await axios.delete(`${API_BASE}/articles/${id}`);
+      await api.delete(`/articles/${id}`);
       setMessage('🗑️ Article deleted');
+      showToast('Article deleted');
       fetchArticles();
     } catch (err) {
       console.error('Error deleting article:', err);
       setMessage('❌ Could not delete article');
+      showToast('Failed to delete article', 'error');
     }
 
     setTimeout(() => setMessage(''), 3000);
@@ -132,11 +143,10 @@ const AddArticle = () => {
 
     try {
       const orderedIds = updated.map(a => a._id);
-      await axios.put(`${API_BASE}/articles/reorder`, { orderedIds }, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
+      await api.put('/articles/reorder', { orderedIds });
     } catch (err) {
       console.error('Failed to save order:', err);
+      showToast('Failed to save order', 'error');
       fetchArticles();
     }
   };
@@ -149,11 +159,10 @@ const AddArticle = () => {
 
     try {
       const orderedIds = updated.map(a => a._id);
-      await axios.put(`${API_BASE}/articles/reorder`, { orderedIds }, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
+      await api.put('/articles/reorder', { orderedIds });
     } catch (err) {
       console.error('Failed to save order:', err);
+      showToast('Failed to save order', 'error');
       fetchArticles();
     }
   };
@@ -243,8 +252,8 @@ const AddArticle = () => {
           style={styles.textarea}
         />
         <div style={{ display: 'flex', gap: '10px' }}>
-          <button type="submit" style={styles.button} disabled={isUploading}>
-            {isUploading ? 'Uploading...' : editingId ? 'Update Article' : 'Add Article'}
+          <button type="submit" style={styles.button} disabled={isUploading || saving}>
+            {isUploading ? 'Uploading...' : saving ? 'Saving...' : editingId ? 'Update Article' : 'Add Article'}
           </button>
           {editingId && (
             <button type="button" onClick={cancelEdit} style={styles.cancelButton}>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import axios from 'axios';
+import api from './api';
+import { useToast } from './components/Toast';
 
 const Login = ({ setAuth }) => {
   const [loginUsername, setLoginUsername] = useState('');
@@ -7,6 +8,7 @@ const Login = ({ setAuth }) => {
   const [loginError, setLoginError] = useState('');
   const [loginSuccess, setLoginSuccess] = useState('');
   const [loading, setLoading] = useState(false);
+  const { showToast } = useToast();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -15,7 +17,7 @@ const Login = ({ setAuth }) => {
     setLoginSuccess('');
 
     try {
-      const res = await axios.post('https://blum-backend.onrender.com/login', {
+      const res = await api.post('/login', {
         username: loginUsername.trim(),
         password: loginPassword.trim(),
       });
@@ -25,11 +27,14 @@ const Login = ({ setAuth }) => {
       setLoginUsername('');
       setLoginPassword('');
       setLoginSuccess('Login successful!');
+      showToast('Login successful!');
     } catch (err) {
       if (err.response?.status === 401) {
         setLoginError('Invalid username or password');
+        showToast('Invalid username or password', 'error');
       } else {
         setLoginError('An error occurred. Please try again later.');
+        showToast('Login failed', 'error');
       }
     } finally {
       setLoading(false);

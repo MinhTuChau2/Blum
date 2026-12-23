@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from './api';
+import { useToast } from './components/Toast';
 import './AddProduct.css';
-
-const API_BASE = process.env.REACT_APP_API_URL || 'https://blum-backend.onrender.com';
 
 const AddProduct = () => {
   const [product, setProduct] = useState({
@@ -12,20 +11,27 @@ const AddProduct = () => {
     imageUrl: '',
     images: [],
     category: '',
+    stock: 0,
     isSoldOut: false
   });
 
   const [products, setProducts] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
+  const { showToast } = useToast();
 
   // Fetch products from backend
   const fetchProducts = async () => {
     try {
-      const res = await axios.get(`${API_BASE}/products`);
+      const res = await api.get('/products');
       setProducts(Array.isArray(res.data) ? res.data : res.data.products || []);
+      setFetchError(null);
     } catch (error) {
+      setFetchError('Failed to load products.');
       console.error('Failed to fetch products:', error);
+      showToast('Failed to load products', 'error');
     }
   };
 
@@ -47,6 +53,7 @@ const AddProduct = () => {
       imageUrl: p.imageUrl || (existingImages[0] || ''),
       images: existingImages,
       category: p.category || '',
+      stock: p.stock || 0,
       isSoldOut: !!p.isSoldOut
     });
     setEditingId(p._id);
@@ -62,6 +69,7 @@ const AddProduct = () => {
       imageUrl: '',
       images: [],
       category: '',
+      stock: 0,
       isSoldOut: false
     });
   };
@@ -69,10 +77,11 @@ const AddProduct = () => {
   const handleToggleSoldOut = async (p) => {
     try {
       const updated = { ...p, isSoldOut: !p.isSoldOut };
-      await axios.put(`${API_BASE}/products/${p._id}`, updated);
+      await api.put(`/products/${p._id}`, updated);
       fetchProducts();
+      showToast(`Marked ${p.isSoldOut ? 'in stock' : 'sold out'}`);
     } catch (error) {
-      alert('❌ Failed to update status');
+      showToast('Failed to update status', 'error');
     }
   };
 
@@ -85,7 +94,7 @@ const AddProduct = () => {
 
     setIsUploading(true);
     try {
-      const res = await axios.post(`${API_BASE}/upload-multiple`, formData, {
+      const res = await api.post('/upload-multiple', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       
@@ -98,9 +107,10 @@ const AddProduct = () => {
           imageUrl: prev.imageUrl || updatedImages[0] || ''
         };
       });
+      showToast(`${newUrls.length} image(s) uploaded`);
     } catch (error) {
       console.error('Multiple image upload failed:', error);
-      alert('❌ Failed to upload images');
+      showToast('Failed to upload images', 'error');
     } finally {
       setIsUploading(false);
     }
@@ -120,45 +130,48 @@ const AddProduct = () => {
   const handleSubmit = async e => {
     e.preventDefault();
 
-    if (isUploading) {
-      alert('⏳ Please wait until image uploads finish...');
+    if (isUploading || saving) {
+      showToast('⏳ Please wait until uploads/save finish...', 'info');
       return;
     }
 
     try {
+      setSaving(true);
       const finalImages = product.images || [];
       const productToSend = { 
         ...product, 
         price: product.price ? Number(product.price) : 0,
+        stock: product.stock ? Number(product.stock) : 0,
         images: finalImages,
         imageUrl: finalImages[0] || product.imageUrl || '',
         isSoldOut: !!product.isSoldOut
       };
 
       if (editingId) {
-        await axios.put(`${API_BASE}/products/${editingId}`, productToSend);
-        alert('✏️ Product updated!');
+        await api.put(`/products/${editingId}`, productToSend);
+        showToast('✏️ Product updated!');
       } else {
-        await axios.post(`${API_BASE}/products`, productToSend);
-        alert('✅ Product added!');
+        await api.post('/products', productToSend);
+        showToast('✅ Product added!');
       }
 
       cancelEdit();
       fetchProducts();
     } catch (error) {
-      console.error('Save product error:', error.response?.data || error.message);
-      alert('❌ Failed to save product: ' + (error.response?.data?.error || error.message));
+      showToast('❌ Failed to save product: ' + (error.response?.data?.error || error.message), 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleDelete = async id => {
     if (window.confirm('Are you sure you want to delete this product?')) {
       try {
-        await axios.delete(`${API_BASE}/products/${id}`);
-        alert('🗑️ Product deleted!');
+        await api.delete(`/products/${id}`);
+        showToast('🗑️ Product deleted!');
         fetchProducts();
       } catch (error) {
-        alert('❌ Failed to delete product');
+        showToast('❌ Failed to delete product', 'error');
         console.error(error);
       }
     }
@@ -197,6 +210,15 @@ const AddProduct = () => {
               value={product.category}
               onChange={handleChange}
               placeholder="Category (e.g. Clothes, Art, Accessories)"
+            />
+
+            <input
+              name="stock"
+              type="number"
+              min="0"
+              value={product.stock}
+              onChange={handleChange}
+              placeholder="Stock quantity"
             />
 
             <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '12px', cursor: 'pointer', padding: '8px 12px', background: product.isSoldOut ? '#fff0f0' : '#f0fff0', borderRadius: '6px', border: `1px solid ${product.isSoldOut ? '#ffcdd2' : '#c8e6c9'}` }}>
@@ -269,8 +291,8 @@ const AddProduct = () => {
             )}
 
             <div style={{ display: 'flex', gap: '10px', marginTop: '15px' }}>
-              <button type="submit" disabled={isUploading}>
-                {isUploading ? 'Uploading...' : editingId ? 'Update Product' : 'Add Product'}
+              <button type="submit" disabled={isUploading || saving}>
+                {isUploading ? 'Uploading...' : saving ? 'Saving...' : editingId ? 'Update Product' : 'Add Product'}
               </button>
               {editingId && (
                 <button type="button" onClick={cancelEdit} style={{ backgroundColor: '#6c757d', color: 'white' }}>
