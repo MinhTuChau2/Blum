@@ -1,48 +1,49 @@
-/* Cart.css — design tokens */
+/* Cart.css */
+
 
 .cart-container {
   max-width: 480px;
   margin: 40px auto;
   padding: 24px;
-  background-color: var(--blum-surface-white);
-  border-radius: var(--blum-radius-md);
-  border: 2px solid var(--blum-ink);
-  font-family: var(--blum-font-sans);
-  color: var(--blum-text-ink);
+  background-color: #fff;
+  border-radius: 8px;
+  border: 2px solid black; /* Changed to 2px solid black */
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #222;
+  /* Removed box-shadow */
 }
-
 .cart-container h2 {
   margin-bottom: 20px;
-  font-size: var(--blum-fs-2xl);
+  font-size: 28px;
   text-align: center;
-  color: var(--blum-text-body);
+  color: #444;
   font-weight: 600;
 }
 
 .cart-container p {
-  font-size: var(--blum-fs-lg);
+  font-size: 18px;
   text-align: center;
-  margin: var(--blum-space-3) 0;
-  color: var(--blum-text-muted);
+  margin: 16px 0;
+  color: #555;
 }
 
 .cart-container ul {
   list-style-type: none;
   padding: 0;
-  margin: 0 0 var(--blum-space-4) 0;
+  margin: 0 0 20px 0;
 }
 
 .cart-container ul li {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background-color: var(--blum-surface-muted);
-  padding: var(--blum-space-2) var(--blum-space-3);
-  margin-bottom: var(--blum-space-3);
-  border-radius: var(--blum-radius-sm);
-  border: 1px solid var(--blum-border);
-  font-size: var(--blum-fs-base);
-  color: var(--blum-text-body);
+  background-color: #fafafa;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+  border: 1px solid #ddd;
+  font-size: 16px;
+  color: #333;
 }
 
 .cart-container ul li button {
@@ -50,7 +51,7 @@
   border: none;
   color: #fff;
   padding: 6px 12px;
-  border-radius: var(--blum-radius-sm);
+  border-radius: 4px;
   cursor: pointer;
   font-size: 14px;
   transition: background-color 0.2s ease;
@@ -64,18 +65,17 @@
   display: block;
   width: 100%;
   padding: 14px 0;
-  background-color: var(--blum-ink);
+  background-color: #555;
   color: #fff;
-  font-size: var(--blum-fs-lg);
+  font-size: 18px;
   font-weight: 600;
   border: none;
-  border-radius: var(--blum-radius-md);
+  border-radius: 8px;
   cursor: pointer;
-  transition: background-color var(--blum-transition-base);
+  transition: background-color 0.3s ease;
   text-align: center;
-  font-family: inherit;
 }
 
 .checkout-btn:hover {
-  background-color: var(--blum-green);
+  background-color: #333;
 }
