@@ -1,14 +1,68 @@
-/* Success.css */
+/* Success.css — design tokens */
 
 .success-container {
-  padding: 40px;
+  padding: var(--blum-space-6);
   text-align: center;
   transition: background 1s ease;
   min-height: 10vh;
   display: flex;
   flex-direction: column;
- 
   align-items: center;
+}
+
+/* Order confirmation summary */
+.success-summary {
+  width: 100%;
+  max-width: 440px;
+  margin: var(--blum-space-3) 0 var(--blum-space-5);
+  padding: var(--blum-space-4);
+  border: 2px solid var(--blum-ink);
+  border-radius: var(--blum-radius-lg);
+  background-color: rgba(255, 255, 255, 0.88);
+  text-align: left;
+}
+
+.success-order-id {
+  margin: 0 0 var(--blum-space-2);
+}
+
+.success-items {
+  margin: 0 0 var(--blum-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.success-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: var(--blum-space-1) 0;
+  border-bottom: 1px dashed var(--blum-border);
+  font-size: var(--blum-fs-base);
+}
+
+.success-items li:last-child {
+  border-bottom: none;
+}
+
+.success-total {
+  margin: var(--blum-space-2) 0;
+  text-align: right;
+}
+
+.success-shipping {
+  margin: var(--blum-space-2) 0;
+  color: var(--blum-text-body);
+  font-size: var(--blum-fs-sm);
+  line-height: 1.4;
+}
+
+.success-note {
+  margin: var(--blum-space-2) 0 var(--blum-space-5);
+  max-width: 440px;
+  color: var(--blum-text-muted);
+  font-size: var(--blum-fs-sm);
+  line-height: 1.45;
 }
 
 /* Subtle animated background */
@@ -27,5 +81,12 @@
   }
   100% {
     background-position: 0% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playing-bg {
+    animation: none;
+    background: var(--blum-surface-white);
   }
 }

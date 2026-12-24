@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import Cart from './Cart';
 import './ProductList.css';
 import Orange from "../assets/ORNGE.png";
+import { useCart } from '../context/CartContext';
+import { useToast } from '../components/Toast';
+import { getImageUrl } from '../utils/imageUrl';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://blum-backend.onrender.com';
 
@@ -49,7 +51,7 @@ const ProductImageCarousel = ({ images, productName, setZoomImage, isSoldOut }) 
     >
       <div className="carousel-main-image-wrapper">
         <img
-          src={images[activeIdx]}
+          src={getImageUrl(images[activeIdx])}
           alt={`${productName} - view ${activeIdx + 1}`}
           className="product-image"
           style={{ filter: isSoldOut ? 'grayscale(35%) opacity(0.8)' : 'none' }}
@@ -141,10 +143,11 @@ const ProductCard = ({ product, addToCart, setZoomImage }) => {
 
 const ProductsList = () => {
   const [products, setProducts] = useState([]);
-  const [cart, setCart] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [zoomImage, setZoomImage] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { addItem } = useCart();
+  const { showToast } = useToast();
 
   // Load products
   useEffect(() => {
@@ -162,17 +165,6 @@ const ProductsList = () => {
       });
   }, []);
 
-  // Load cart from localStorage on mount
-  useEffect(() => {
-    const savedCart = JSON.parse(localStorage.getItem('cart')) || [];
-    setCart(savedCart);
-  }, []);
-
-  // Update localStorage when cart changes
-  useEffect(() => {
-    localStorage.setItem('cart', JSON.stringify(cart));
-  }, [cart]);
-
   // Filter logic
   const categories = ['All', ...new Set(products.map(p => p.category).filter(Boolean))];
   const filteredProducts = selectedCategory === 'All'
@@ -183,25 +175,10 @@ const ProductsList = () => {
   const addToCart = (product) => {
     if (product.isSoldOut) return; // Do not add sold out items to cart
 
-    setCart(prevCart => {
-      const existingItem = prevCart.find(item => item._id === product._id);
-      if (existingItem) {
-        return prevCart.map(item =>
-          item._id === product._id ? { ...item, quantity: item.quantity + 1 } : item
-        );
-      } else {
-        return [...prevCart, { ...product, quantity: 1 }];
-      }
-    });
-  };
-
-  // Remove from cart
-  const removeFromCart = (id) => {
-    setCart(prevCart =>
-      prevCart
-        .map(item => item._id === id ? { ...item, quantity: item.quantity - 1 } : item)
-        .filter(item => item.quantity > 0)
-    );
+    const added = addItem(product);
+    if (added) {
+      showToast(`${product.name} added to cart`);
+    }
   };
 
   return (
@@ -217,9 +194,6 @@ const ProductsList = () => {
           <option key={cat} value={cat}>{cat}</option>
         ))}
       </select>
-
-      {/* Cart Component */}
-      <Cart cart={cart} removeFromCart={removeFromCart} />
 
       <div className="main-content">
         {loading ? (

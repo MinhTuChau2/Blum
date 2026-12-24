@@ -3,6 +3,10 @@ import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-do
 import './styles/tokens.css';
 import './App.css';
 import './pages/ProductList.css';
+import { CartProvider } from './context/CartContext';
+import { ToastProvider } from './components/Toast';
+import ScrollToTop from './components/ScrollToTop';
+import Cart from './pages/Cart';
 
 import logo from './assets/Blum_logo2.png';
 import productsIcon from './assets/products.png';
@@ -144,6 +148,7 @@ function AppWrapper() {
         </a>
       </footer>
 
+      <Cart />
     </div>
   );
 }
@@ -151,7 +156,12 @@ function AppWrapper() {
 function App() {
   return (
     <BrowserRouter>
-      <AppWrapper />
+      <CartProvider>
+        <ToastProvider>
+          <ScrollToTop />
+          <AppWrapper />
+        </ToastProvider>
+      </CartProvider>
     </BrowserRouter>
   );
 }
