@@ -1,6 +1,8 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 const multer = require('multer');
 const { v2: cloudinary } = require('cloudinary');
 const streamifier = require('streamifier');
@@ -17,12 +19,42 @@ const auth = require('./middleware/auth');
 
 const app = express();
 
+// --- Validate required env vars ---
+if (!process.env.JWT_SECRET) {
+  console.error('❌ FATAL: JWT_SECRET is not set. Set JWT_SECRET in .env or environment variables.');
+  process.exit(1);
+}
+
 // --- Cloudinary Configuration ---
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   api_key: process.env.CLOUDINARY_API_KEY,
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
+
+// --- Security Headers (Helmet) ---
+app.use(helmet());
+app.use(helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }));
+
+// --- Rate Limiting ---
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5, // 5 attempts per window
+  message: { error: 'Too many login attempts. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const apiLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 100, // 100 requests per minute per IP
+  message: { error: 'Too many requests. Please slow down.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+app.use('/login', loginLimiter);
+app.use('/api/', apiLimiter);
 
 // --- Order Notification Email (Google Apps Script Webhook over HTTPS) ---
 const escapeHtml = (value) =>
@@ -154,10 +186,15 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+    if (!origin) {
+      callback(null, true);
+      return;
+    }
+    if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
       callback(null, true);
     } else {
-      callback(null, true);
+      console.warn(`🚫 CORS rejected origin: ${origin}`);
+      callback(new Error('Not allowed by CORS'));
     }
   },
   credentials: true,
@@ -232,7 +269,7 @@ app.post('/login', async (req, res) => {
 
     const token = jwt.sign(
       { userId: user._id, username: user.username },
-      process.env.JWT_SECRET || 'blum_fallback_secret_key_2026',
+      process.env.JWT_SECRET,
       { expiresIn: '24h' }
     );
 
@@ -624,7 +661,7 @@ app.delete('/about/media', auth, async (req, res) => {
 // POST: Create Order (Public for customer checkout)
 app.post('/orders', async (req, res) => {
   try {
-    const { customerName, customerEmail, customerPhone, shippingAddress, items, total } = req.body;
+    const { customerName, customerEmail, customerPhone, shippingAddress, items } = req.body;
 
     if (!customerEmail) {
       return res.status(400).json({ error: 'Customer email is required' });
@@ -634,13 +671,35 @@ app.post('/orders', async (req, res) => {
       return res.status(400).json({ error: 'Order must contain at least one item' });
     }
 
+    // Verify every item exists and price matches the database
+    const verifiedItems = [];
+    let serverTotal = 0;
+
+    for (const item of items) {
+      const product = await Product.findById(item._id);
+      if (!product) {
+        return res.status(400).json({ error: `Product not found: ${item._id}` });
+      }
+
+      const quantity = Math.max(1, Math.floor(Number(item.quantity) || 1));
+      const lineTotal = Number(product.price) * quantity;
+      serverTotal += lineTotal;
+
+      verifiedItems.push({
+        name: product.name,
+        price: Number(product.price),
+        quantity,
+        _id: product._id.toString(),
+      });
+    }
+
     const order = new Order({
       customerName,
       customerEmail,
       customerPhone,
       shippingAddress,
-      items,
-      total: total || 0,
+      items: verifiedItems,
+      total: serverTotal,
       status: 'pending',
       paymentStatus: 'unpaid',
     });
