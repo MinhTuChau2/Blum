@@ -4,7 +4,7 @@ import './About.css';
 import Orange from "../assets/ORNGE.png";
 import { getImageUrl } from '../utils/imageUrl';
 
-const API_BASE = process.env.VITE_API_URL || 'https://blum-backend.onrender.com';
+const API_BASE = import.meta.env.VITE_API_URL || 'https://blum-backend.onrender.com';
 
 const About = () => {
   const [text, setText] = useState('');

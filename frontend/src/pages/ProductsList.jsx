@@ -6,7 +6,7 @@ import { useCart } from '../context/CartContext';
 import { useToast } from '../components/Toast';
 import { getImageUrl } from '../utils/imageUrl';
 
-const API_BASE = process.env.VITE_API_URL || 'https://blum-backend.onrender.com';
+const API_BASE = import.meta.env.VITE_API_URL || 'https://blum-backend.onrender.com';
 
 const ProductImageCarousel = ({ images, productName, setZoomImage, isSoldOut }) => {
   const [activeIdx, setActiveIdx] = useState(0);
