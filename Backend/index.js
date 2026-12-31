@@ -271,11 +271,34 @@ const withTimeout = (promise, ms, message) => {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 };
 
+const HF_SPACE_URL_ERROR =
+  'HF_SPACE_URL is not configured or invalid on the backend (expected owner/space-name or a full Hugging Face Space URL)';
+
 const normalizeHfSpaceSource = (value) => {
-  const trimmed = String(value || '').trim().replace(/\/+$/, '');
-  if (!trimmed) return '';
-  const match = trimmed.match(/^https?:\/\/huggingface\.co\/spaces\/(.+)$/i);
-  return match ? match[1] : trimmed;
+  const raw = String(value || '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .replace(/[?#].*$/, '')
+    .replace(/\/+$/, '');
+
+  if (!raw) return '';
+
+  const repoMatch = raw.match(
+    /^(?:https?:\/\/)?(?:www\.)?(?:huggingface\.co|hf\.co)\/spaces\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(?:\/.*)?$/i
+  );
+  if (repoMatch) return repoMatch[1];
+
+  const domainMatch = raw.match(
+    /^(https?:\/\/)?([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.hf\.space)(?:\/.*)?$/i
+  );
+  if (domainMatch) {
+    const protocol = domainMatch[1] ? domainMatch[1].toLowerCase() : 'https://';
+    return `${protocol}${domainMatch[2]}`;
+  }
+
+  if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(raw)) return raw;
+
+  return '';
 };
 
 const uploadBufferToCloudinary = (buffer, options) =>
@@ -290,7 +313,7 @@ const uploadBufferToCloudinary = (buffer, options) =>
 const segmentGarmentsWithHf = async (file) => {
   const source = normalizeHfSpaceSource(process.env.HF_SPACE_URL);
   if (!source) {
-    throw new Error('HF_SPACE_URL is not configured on the backend');
+    throw new Error(HF_SPACE_URL_ERROR);
   }
 
   const { Client, handle_file } = await import('@gradio/client');
@@ -358,6 +381,16 @@ app.post(
     }
 
     try {
+      let sourceFitId = null;
+      if (req.body?.sourceFitId) {
+        if (!mongoose.isValidObjectId(req.body.sourceFitId)) {
+          return res.status(400).json({ error: 'Invalid sourceFitId' });
+        }
+        const fitExists = await Fit.exists({ _id: req.body.sourceFitId });
+        if (!fitExists) return res.status(404).json({ error: 'Fit not found' });
+        sourceFitId = req.body.sourceFitId;
+      }
+
       const segmented = await segmentGarmentsWithHf(req.file);
       const validSegments = segmented
         .filter((entry) => Array.isArray(entry) && entry.length >= 2)
@@ -388,6 +421,7 @@ app.post(
             slot,
             imageUrl: result.secure_url,
             cloudinaryPublicId: result.public_id,
+            sourceFitId,
           });
           uploaded.push(item);
         }
@@ -409,7 +443,7 @@ app.post(
       console.error('Segment and save error:', err);
       const message = err?.message || 'Failed to segment garment photo';
       const isTimeout = /took too long/i.test(message);
-      const isConfig = /HF_SPACE_URL is not configured/i.test(message);
+      const isConfig = /HF_SPACE_URL is (?:not configured|invalid)/i.test(message);
       res.status(isTimeout ? 504 : isConfig ? 503 : 502).json({ error: message });
     }
   }
@@ -1008,8 +1042,22 @@ app.delete('/fits/:id', auth, async (req, res) => {
   try {
     const fit = await Fit.findByIdAndDelete(req.params.id);
     if (!fit) return res.status(404).json({ error: 'Fit not found' });
+
+    const linkedItems = await ClothingItem.find({ sourceFitId: fit._id });
+    if (linkedItems.length) {
+      await Promise.all(
+        linkedItems.map((item) =>
+          cloudinary.uploader
+            .destroy(item.cloudinaryPublicId, { resource_type: 'image' })
+            .catch((cloudErr) => console.error('Cloudinary destroy error:', cloudErr))
+        )
+      );
+      await ClothingItem.deleteMany({ sourceFitId: fit._id });
+    }
+
     res.status(204).send();
   } catch (err) {
+    console.error('Delete fit error:', err);
     res.status(500).json({ error: 'Failed to delete fit' });
   }
 });

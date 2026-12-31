@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import api from './api';
 import { useToast } from './components/Toast';
+import { downscaleImage } from './downscaleImage';
+
+const SEGMENT_TIMEOUT = 130000;
 
 const todayInputValue = () => new Date().toISOString().slice(0, 10);
 
@@ -17,6 +20,9 @@ const AddFit = () => {
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(todayInputValue());
   const [images, setImages] = useState([]);
+  const [uploadedFiles, setUploadedFiles] = useState({});
+  const [segmentIntoWardrobe, setSegmentIntoWardrobe] = useState(false);
+  const [segmentStatus, setSegmentStatus] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -51,6 +57,13 @@ const AddFit = () => {
       });
       const newUrls = res.data.imageUrls || [];
       setImages((prev) => [...prev, ...newUrls]);
+      setUploadedFiles((prev) => {
+        const next = { ...prev };
+        newUrls.forEach((url, idx) => {
+          if (files[idx]) next[url] = files[idx];
+        });
+        return next;
+      });
       setMessage('✅ Image(s) uploaded successfully');
       showToast(`${newUrls.length} image(s) uploaded`);
     } catch (err) {
@@ -74,6 +87,9 @@ const AddFit = () => {
     setDescription(fit.description || '');
     setDate(fit.date ? new Date(fit.date).toISOString().slice(0, 10) : todayInputValue());
     setImages(fit.images || []);
+    setUploadedFiles({});
+    setSegmentIntoWardrobe(false);
+    setSegmentStatus('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -83,6 +99,36 @@ const AddFit = () => {
     setDescription('');
     setDate(todayInputValue());
     setImages([]);
+    setUploadedFiles({});
+    setSegmentIntoWardrobe(false);
+    setSegmentStatus('');
+  };
+
+  const segmentFitImages = async (fitId) => {
+    const files = images.map((url) => uploadedFiles[url]).filter(Boolean);
+    let added = 0;
+    let failed = 0;
+
+    for (let i = 0; i < files.length; i += 1) {
+      setSegmentStatus(`Extracting garments from photo ${i + 1} of ${files.length}...`);
+      try {
+        const prepared = await downscaleImage(files[i], 1024);
+        const formData = new FormData();
+        formData.append('image', prepared);
+        if (fitId) formData.append('sourceFitId', fitId);
+
+        const res = await api.post('/outfit-items/segment-and-save', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          timeout: SEGMENT_TIMEOUT,
+        });
+        added += (res.data?.items || []).length;
+      } catch (err) {
+        failed += 1;
+        console.error('Fit segmentation error:', err);
+      }
+    }
+
+    return { added, failed, attempted: files.length };
   };
 
   const handleSubmit = async (e) => {
@@ -103,15 +149,36 @@ const AddFit = () => {
 
     try {
       setSaving(true);
+      let savedFitId = editingId;
       if (editingId) {
-        await api.put(`/fits/${editingId}`, fitData);
+        const res = await api.put(`/fits/${editingId}`, fitData);
+        savedFitId = res.data?._id || editingId;
         setMessage('✅ Fit updated successfully!');
         showToast('Fit updated');
       } else {
-        await api.post('/fits', fitData);
+        const res = await api.post('/fits', fitData);
+        savedFitId = res.data?._id || null;
         setMessage('✅ Fit added!');
         showToast('Fit added');
       }
+
+      if (segmentIntoWardrobe) {
+        const { added, failed, attempted } = await segmentFitImages(savedFitId);
+        if (attempted === 0) {
+          showToast('No new photos to segment for the wardrobe', 'error');
+        } else if (added > 0) {
+          const summary = `Fit saved and ${added} wardrobe item${added === 1 ? '' : 's'} added`;
+          setMessage(`✅ ${summary}`);
+          showToast(summary, failed ? 'error' : 'success', 5000);
+        } else if (failed > 0) {
+          setMessage('⚠️ Fit saved, but garment extraction failed');
+          showToast('Fit saved, but garment extraction failed', 'error', 5000);
+        } else {
+          setMessage('⚠️ Fit saved, but no garments were detected');
+          showToast('Fit saved, but no garments were detected', 'error', 5000);
+        }
+      }
+
       cancelEdit();
       fetchFits();
     } catch (err) {
@@ -120,7 +187,8 @@ const AddFit = () => {
       showToast('Failed to save fit', 'error');
     }
 
-    setTimeout(() => setMessage(''), 3000);
+    setTimeout(() => setMessage(''), 4000);
+    setSegmentStatus('');
     setSaving(false);
   };
 
@@ -220,6 +288,28 @@ const AddFit = () => {
               </div>
             ))}
           </div>
+        )}
+
+        <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '1rem', cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={segmentIntoWardrobe}
+            onChange={(e) => setSegmentIntoWardrobe(e.target.checked)}
+            disabled={isUploading || saving}
+            style={{ marginTop: '3px' }}
+          />
+          <span>
+            <strong>Also extract garments into Wardrobe (AI)</strong>
+            <br />
+            <small style={{ color: '#555' }}>
+              Segments the photos uploaded in this session and adds each detected garment to the outfit wardrobe.
+              Takes up to a minute per photo.
+            </small>
+          </span>
+        </label>
+
+        {segmentStatus && (
+          <p style={{ fontSize: '0.9rem', color: 'orange', marginBottom: '1rem' }}>⏳ {segmentStatus}</p>
         )}
 
         <label style={styles.label}>Outfit Description (optional)</label>

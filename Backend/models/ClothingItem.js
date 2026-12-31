@@ -12,6 +12,7 @@ const clothingItemSchema = new mongoose.Schema(
     scale: { type: Number, default: 1, min: 0.4, max: 2.5 },
     offsetX: { type: Number, default: 0, min: -50, max: 50 },
     offsetY: { type: Number, default: 0, min: -50, max: 50 },
+    sourceFitId: { type: mongoose.Schema.Types.ObjectId, ref: 'Fit', default: null, index: true },
   },
   { timestamps: true }
 );
