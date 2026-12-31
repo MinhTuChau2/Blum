@@ -183,7 +183,12 @@ const sendOrderEmail = async (order) => {
 // --- CORS & Middleware ---
 const allowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim())
-  : ['http://localhost:3000', 'http://localhost:3001', 'https://blum-frontend.onrender.com'];
+  : [
+      'http://localhost:3000',
+      'http://localhost:3001',
+      'https://blum-frontend.onrender.com',
+      'https://blum-744u.onrender.com',
+    ];
 
 app.use(cors({
   origin: (origin, callback) => {
