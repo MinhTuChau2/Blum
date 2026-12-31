@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import './Fits.css';
 import Orange from '../assets/ORNGE.png';
+import OutfitSuggestor from '../components/OutfitSuggestor';
 import { getImageUrl } from '../utils/imageUrl';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://blum-backend.onrender.com';
@@ -136,6 +137,8 @@ const Fits = () => {
     <div style={{ maxWidth: '800px', margin: 'auto', padding: '1rem' }}>
       <h2 style={{ textAlign: 'left', fontSize: '2rem', marginBottom: '0.25rem' }}>Daily Fits</h2>
       <p style={{ color: '#666', marginBottom: '2rem' }}>What I wore, one day at a time.</p>
+
+      <OutfitSuggestor />
 
       {loading ? (
         <div style={{ textAlign: 'center', padding: '2rem' }}>

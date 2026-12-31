@@ -1,0 +1,8 @@
+gradio==4.19.2
+transformers==4.38.1
+torch==2.8.0
+torchvision==0.23.0
+spaces
+numpy==1.26.4
+pillow==10.2.0
+scikit-image==0.22.0

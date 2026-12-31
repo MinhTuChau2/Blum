@@ -16,6 +16,7 @@ const User = require('./models/User');
 const About = require('./models/About');
 const Order = require('./models/Order');
 const Fit = require('./models/Fit');
+const ClothingItem = require('./models/ClothingItem');
 const auth = require('./middleware/auth');
 
 const app = express();
@@ -79,6 +80,15 @@ const apiLimiter = rateLimit({
   windowMs: 1 * 60 * 1000, // 1 minute
   max: 100, // 100 requests per minute per IP
   message: { error: 'Too many requests. Please slow down.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method === 'OPTIONS',
+});
+
+const segmentLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 30, // protect the free Hugging Face Space from abuse
+  message: { error: 'Too many segmentation requests. Please try again later.' },
   standardHeaders: true,
   legacyHeaders: false,
   skip: (req) => req.method === 'OPTIONS',
@@ -215,6 +225,260 @@ app.use(express.json());
 
 // Multer setup for memory storage
 const upload = multer({ storage: multer.memoryStorage() });
+const wardrobeUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 12 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype || !file.mimetype.startsWith('image/')) {
+      return cb(new Error('Only image files are allowed'));
+    }
+    cb(null, true);
+  },
+});
+
+const handleWardrobeUpload = (req, res, next) => {
+  wardrobeUpload.single('image')(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ error: 'Image is too large (max 12MB)' });
+    }
+    return res.status(400).json({ error: err.message || 'Invalid image upload' });
+  });
+};
+
+const CATEGORY_TO_SLOT = {
+  top: 'top',
+  bottom: 'bottom',
+  one_piece: 'dress',
+  shoes: 'shoes',
+  accessory: 'accessory',
+};
+
+const VALID_CATEGORIES = ClothingItem.CATEGORIES;
+const VALID_SLOTS = ClothingItem.SLOTS;
+
+const clampNumber = (value, min, max, fallback) => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, parsed));
+};
+
+const withTimeout = (promise, ms, message) => {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+};
+
+const normalizeHfSpaceSource = (value) => {
+  const trimmed = String(value || '').trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  const match = trimmed.match(/^https?:\/\/huggingface\.co\/spaces\/(.+)$/i);
+  return match ? match[1] : trimmed;
+};
+
+const uploadBufferToCloudinary = (buffer, options) =>
+  new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(options, (error, result) => {
+      if (error) reject(error);
+      else resolve(result);
+    });
+    streamifier.createReadStream(buffer).pipe(stream);
+  });
+
+const segmentGarmentsWithHf = async (file) => {
+  const source = normalizeHfSpaceSource(process.env.HF_SPACE_URL);
+  if (!source) {
+    throw new Error('HF_SPACE_URL is not configured on the backend');
+  }
+
+  const { Client, handle_file } = await import('@gradio/client');
+  const connectOptions = process.env.HF_TOKEN ? { token: process.env.HF_TOKEN } : undefined;
+
+  const run = async () => {
+    const client = await Client.connect(source, connectOptions);
+    const fileRef = handle_file(new Blob([file.buffer], { type: file.mimetype }));
+
+    let endpoint = '/segment';
+    let payload = [fileRef];
+
+    try {
+      const apiInfo = await client.view_api();
+      const named = apiInfo?.named_endpoints || {};
+      const endpointKey =
+        Object.keys(named).find((key) => key === '/segment' || key === 'segment') ||
+        Object.keys(named)[0];
+
+      if (endpointKey) {
+        endpoint = endpointKey;
+        const parameterName = named[endpointKey]?.parameters?.[0]?.parameter_name;
+        if (parameterName) {
+          payload = { [parameterName]: fileRef };
+        }
+      }
+    } catch (apiError) {
+      console.warn('Could not inspect Gradio API, using default endpoint:', apiError?.message || apiError);
+    }
+
+    const result = await client.predict(endpoint, payload);
+    const data = Array.isArray(result?.data) ? result.data[0] : result?.data;
+    return Array.isArray(data) ? data : [];
+  };
+
+  return withTimeout(
+    run(),
+    120000,
+    'The segmentation service took too long to respond (it may still be waking up)'
+  );
+};
+
+// --- Outfit Wardrobe Routes ---
+
+// GET: All wardrobe items (Public)
+app.get('/outfit-items', async (req, res) => {
+  try {
+    const items = await ClothingItem.find().sort({ slot: 1, createdAt: 1 });
+    res.json(items);
+  } catch (err) {
+    console.error('Fetch outfit items error:', err);
+    res.status(500).json({ error: 'Failed to fetch wardrobe items' });
+  }
+});
+
+// POST: Segment a garment photo, store PNGs in Cloudinary, save wardrobe items (Protected)
+app.post(
+  '/outfit-items/segment-and-save',
+  auth,
+  segmentLimiter,
+  handleWardrobeUpload,
+  async (req, res) => {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No image uploaded' });
+    }
+
+    try {
+      const segmented = await segmentGarmentsWithHf(req.file);
+      const validSegments = segmented
+        .filter((entry) => Array.isArray(entry) && entry.length >= 2)
+        .map(([category, base64Image]) => ({
+          category: String(category || '').trim(),
+          base64Image: String(base64Image || '').replace(/^data:image\/\w+;base64,/, ''),
+        }))
+        .filter((entry) => VALID_CATEGORIES.includes(entry.category) && entry.base64Image);
+
+      if (validSegments.length === 0) {
+        return res.status(422).json({ error: 'No clothing items were detected in that photo' });
+      }
+
+      const uploaded = [];
+      try {
+        for (const segment of validSegments) {
+          const buffer = Buffer.from(segment.base64Image, 'base64');
+          if (!buffer.length) continue;
+
+          const slot = CATEGORY_TO_SLOT[segment.category] || 'accessory';
+          const result = await uploadBufferToCloudinary(buffer, {
+            folder: `blum_wardrobe/${slot}`,
+            resource_type: 'image',
+          });
+
+          const item = await ClothingItem.create({
+            category: segment.category,
+            slot,
+            imageUrl: result.secure_url,
+            cloudinaryPublicId: result.public_id,
+          });
+          uploaded.push(item);
+        }
+      } catch (uploadError) {
+        await Promise.all(
+          uploaded.map((item) =>
+            cloudinary.uploader.destroy(item.cloudinaryPublicId).catch(() => null)
+          )
+        );
+        throw uploadError;
+      }
+
+      if (uploaded.length === 0) {
+        return res.status(422).json({ error: 'No valid clothing cutouts were produced' });
+      }
+
+      res.status(201).json({ items: uploaded });
+    } catch (err) {
+      console.error('Segment and save error:', err);
+      const message = err?.message || 'Failed to segment garment photo';
+      const isTimeout = /took too long/i.test(message);
+      const isConfig = /HF_SPACE_URL is not configured/i.test(message);
+      res.status(isTimeout ? 504 : isConfig ? 503 : 502).json({ error: message });
+    }
+  }
+);
+
+// PATCH: Update an item's stacking slot / placement (Protected)
+app.patch('/outfit-items/:id', auth, async (req, res) => {
+  try {
+    const update = {};
+
+    if (req.body.slot !== undefined) {
+      if (!VALID_SLOTS.includes(req.body.slot)) {
+        return res.status(400).json({ error: 'Invalid slot' });
+      }
+      update.slot = req.body.slot;
+    }
+
+    if (req.body.category !== undefined) {
+      if (!VALID_CATEGORIES.includes(req.body.category)) {
+        return res.status(400).json({ error: 'Invalid category' });
+      }
+      update.category = req.body.category;
+    }
+
+    if (req.body.scale !== undefined) {
+      update.scale = clampNumber(req.body.scale, 0.4, 2.5, 1);
+    }
+    if (req.body.offsetX !== undefined) {
+      update.offsetX = clampNumber(req.body.offsetX, -50, 50, 0);
+    }
+    if (req.body.offsetY !== undefined) {
+      update.offsetY = clampNumber(req.body.offsetY, -50, 50, 0);
+    }
+
+    if (Object.keys(update).length === 0) {
+      return res.status(400).json({ error: 'No valid fields to update' });
+    }
+
+    const item = await ClothingItem.findByIdAndUpdate(req.params.id, update, {
+      new: true,
+      runValidators: true,
+    });
+    if (!item) return res.status(404).json({ error: 'Wardrobe item not found' });
+
+    res.json(item);
+  } catch (err) {
+    console.error('Update outfit item error:', err);
+    res.status(500).json({ error: 'Failed to update wardrobe item' });
+  }
+});
+
+// DELETE: Remove a wardrobe item and its Cloudinary asset (Protected)
+app.delete('/outfit-items/:id', auth, async (req, res) => {
+  try {
+    const item = await ClothingItem.findByIdAndDelete(req.params.id);
+    if (!item) return res.status(404).json({ error: 'Wardrobe item not found' });
+
+    try {
+      await cloudinary.uploader.destroy(item.cloudinaryPublicId, { resource_type: 'image' });
+    } catch (cloudErr) {
+      console.error('Cloudinary destroy error:', cloudErr);
+    }
+
+    res.status(204).send();
+  } catch (err) {
+    console.error('Delete outfit item error:', err);
+    res.status(500).json({ error: 'Failed to delete wardrobe item' });
+  }
+});
 
 // --- MongoDB Connection ---
 if (process.env.MONGO_URI) {
