@@ -271,32 +271,44 @@ const withTimeout = (promise, ms, message) => {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 };
 
-const HF_SPACE_URL_ERROR =
-  'HF_SPACE_URL is not configured or invalid on the backend (expected owner/space-name or a full Hugging Face Space URL)';
+const HF_SPACE_PREFIXES = [
+  'https://huggingface.co/spaces/',
+  'http://huggingface.co/spaces/',
+  'https://www.huggingface.co/spaces/',
+  'huggingface.co/spaces/',
+  'https://hf.co/spaces/',
+  'http://hf.co/spaces/',
+  'hf.co/spaces/',
+  'spaces/',
+];
 
 const normalizeHfSpaceSource = (value) => {
   const raw = String(value || '')
-    .trim()
-    .replace(/^['"]+|['"]+$/g, '')
+    .replace(/\s+/g, '')
+    .replace(/^['"`]+|['"`]+$/g, '')
     .replace(/[?#].*$/, '')
     .replace(/\/+$/, '');
 
   if (!raw) return '';
 
-  const repoMatch = raw.match(
-    /^(?:https?:\/\/)?(?:www\.)?(?:huggingface\.co|hf\.co)\/spaces\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(?:\/.*)?$/i
-  );
-  if (repoMatch) return repoMatch[1];
+  let candidate = raw;
+  const lower = candidate.toLowerCase();
+  const prefix = HF_SPACE_PREFIXES.find((item) => lower.startsWith(item));
+  if (prefix) candidate = candidate.slice(prefix.length);
 
-  const domainMatch = raw.match(
-    /^(https?:\/\/)?([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.hf\.space)(?:\/.*)?$/i
+  const domainMatch = candidate.match(
+    /^(?:(https?):\/\/)?([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.hf\.space)(?:\/.*)?$/i
   );
   if (domainMatch) {
-    const protocol = domainMatch[1] ? domainMatch[1].toLowerCase() : 'https://';
-    return `${protocol}${domainMatch[2]}`;
+    return `${(domainMatch[1] || 'https').toLowerCase()}://${domainMatch[2]}`;
   }
 
-  if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(raw)) return raw;
+  if (raw.match(/^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.hf\.space(?:\/.*)?$/i)) {
+    return `https://${raw}`;
+  }
+
+  const repoMatch = candidate.match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)(?:\/.*)?$/);
+  if (repoMatch) return `${repoMatch[1]}/${repoMatch[2]}`;
 
   return '';
 };
@@ -311,9 +323,20 @@ const uploadBufferToCloudinary = (buffer, options) =>
   });
 
 const segmentGarmentsWithHf = async (file) => {
-  const source = normalizeHfSpaceSource(process.env.HF_SPACE_URL);
+  const rawHfSpaceUrl = process.env.HF_SPACE_URL;
+  if (!rawHfSpaceUrl || !String(rawHfSpaceUrl).trim()) {
+    console.warn('HF_SPACE_URL is missing from the backend environment');
+    throw new Error(
+      'HF_SPACE_URL is not configured on the backend (set it to owner/space-name, e.g. MinhtuChau2/blum-outfit-segmentation)'
+    );
+  }
+
+  const source = normalizeHfSpaceSource(rawHfSpaceUrl);
   if (!source) {
-    throw new Error(HF_SPACE_URL_ERROR);
+    console.warn('Unrecognized HF_SPACE_URL value:', JSON.stringify(rawHfSpaceUrl));
+    throw new Error(
+      'HF_SPACE_URL is invalid on the backend (expected owner/space-name, e.g. MinhtuChau2/blum-outfit-segmentation)'
+    );
   }
 
   const { Client, handle_file } = await import('@gradio/client');
