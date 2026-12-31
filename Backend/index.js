@@ -15,6 +15,7 @@ const Article = require('./models/Article');
 const User = require('./models/User');
 const About = require('./models/About');
 const Order = require('./models/Order');
+const Fit = require('./models/Fit');
 const auth = require('./middleware/auth');
 
 const app = express();
@@ -653,6 +654,89 @@ app.delete('/about/media', auth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to delete media' });
+  }
+});
+
+// --- Daily Fits Routes ---
+
+// GET: All fits (Public)
+app.get('/fits', async (req, res) => {
+  try {
+    const fits = await Fit.find().sort({ date: -1, createdAt: -1 });
+    res.json(fits);
+  } catch (err) {
+    console.error('Fetch fits error:', err);
+    res.status(500).json({ error: 'Failed to fetch fits' });
+  }
+});
+
+// GET: Single fit (Public)
+app.get('/fits/:id', async (req, res) => {
+  try {
+    const fit = await Fit.findById(req.params.id);
+    if (!fit) return res.status(404).json({ error: 'Fit not found' });
+    res.json(fit);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch fit' });
+  }
+});
+
+// POST: Add fit (Protected)
+app.post('/fits', auth, async (req, res) => {
+  try {
+    const { title, description, date, images } = req.body;
+    const fitImages = Array.isArray(images) ? images.filter(Boolean) : [];
+    if (fitImages.length === 0) {
+      return res.status(400).json({ error: 'At least one image is required' });
+    }
+
+    const fit = new Fit({
+      title: title || '',
+      description: description || '',
+      date: date ? new Date(date) : new Date(),
+      images: fitImages,
+    });
+    await fit.save();
+    res.status(201).json(fit);
+  } catch (err) {
+    console.error('Add fit error:', err);
+    res.status(500).json({ error: 'Failed to add fit' });
+  }
+});
+
+// PUT: Update fit (Protected)
+app.put('/fits/:id', auth, async (req, res) => {
+  try {
+    const { title, description, date, images } = req.body;
+    const fitImages = Array.isArray(images) ? images.filter(Boolean) : [];
+    if (fitImages.length === 0) {
+      return res.status(400).json({ error: 'At least one image is required' });
+    }
+
+    const update = {
+      title: title || '',
+      description: description || '',
+      images: fitImages,
+    };
+    if (date) update.date = new Date(date);
+
+    const fit = await Fit.findByIdAndUpdate(req.params.id, update, { new: true });
+    if (!fit) return res.status(404).json({ error: 'Fit not found' });
+    res.json(fit);
+  } catch (err) {
+    console.error('Update fit error:', err);
+    res.status(500).json({ error: 'Failed to update fit' });
+  }
+});
+
+// DELETE: Delete fit (Protected)
+app.delete('/fits/:id', auth, async (req, res) => {
+  try {
+    const fit = await Fit.findByIdAndDelete(req.params.id);
+    if (!fit) return res.status(404).json({ error: 'Fit not found' });
+    res.status(204).send();
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to delete fit' });
   }
 });
 

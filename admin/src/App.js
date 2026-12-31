@@ -13,6 +13,7 @@ import AddUser from './AddUser';
 import Login from './Login';
 import ProtectedRoute from './ProtectedRoute';
 import AddAbout from './AddAbout';
+import AddFit from './AddFit';
 import AdminOrders from './AdminOrders';
 import { ToastProvider } from './components/Toast';
 
@@ -62,6 +63,9 @@ function App() {
             <NavLink to="/add-article" style={navLinkStyle}>
               Add Article
             </NavLink>
+            <NavLink to="/add-fit" style={navLinkStyle}>
+              Add Fit
+            </NavLink>
             <NavLink to="/add-user" style={navLinkStyle}>
               Add User
             </NavLink>
@@ -100,6 +104,14 @@ function App() {
             element={
               <ProtectedRoute auth={auth}>
                 <AddArticle />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/add-fit"
+            element={
+              <ProtectedRoute auth={auth}>
+                <AddFit />
               </ProtectedRoute>
             }
           />

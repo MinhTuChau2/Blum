@@ -17,10 +17,12 @@ import flower3 from './assets/pink_flower.png';
 import flower4 from './assets/purple_flower.png';
 import flower5 from './assets/red_flower.png';
 import aboutIcon from './assets/About.png';
+import fitsIcon from './assets/fits.svg';
 
 const ProductsList = lazy(() => import('./pages/ProductsList'));
 const ArticlesList = lazy(() => import('./pages/ArticlesList'));
 const About = lazy(() => import('./pages/About'));
+const Fits = lazy(() => import('./pages/Fits'));
 const Checkout = lazy(() => import('./pages/Checkout'));
 const Success = lazy(() => import('./pages/Success'));
 
@@ -78,6 +80,13 @@ function AppWrapper() {
 
       <div className="main-layout">
         <nav className="sidebar">
+          <Link to="/fits" title="Daily Fits">
+            <img
+              src={fitsIcon}
+              alt="Daily Fits"
+              style={{ width: '200px', height: '100px', marginBottom: '1rem' }}
+            />
+          </Link>
           <Link to="/">
             <img
               src={productsIcon}
@@ -111,6 +120,7 @@ function AppWrapper() {
             <Routes>
               <Route path="/" element={<ProductsList />} />
               <Route path="/articles" element={<ArticlesList />} />
+              <Route path="/fits" element={<Fits />} />
               <Route path="/about" element={<About />} />
               <Route path="/success" element={<Success />} />
               <Route path="/checkout" element={<Checkout />} />
