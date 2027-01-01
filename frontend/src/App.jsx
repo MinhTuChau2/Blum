@@ -17,7 +17,7 @@ import flower3 from './assets/pink_flower.png';
 import flower4 from './assets/purple_flower.png';
 import flower5 from './assets/red_flower.png';
 import aboutIcon from './assets/About.png';
-import fitsIcon from './assets/fits.svg';
+import fitsIcon from './assets/hanger.png';
 
 const ProductsList = lazy(() => import('./pages/ProductsList'));
 const ArticlesList = lazy(() => import('./pages/ArticlesList'));

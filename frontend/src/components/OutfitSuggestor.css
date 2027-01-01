@@ -11,6 +11,10 @@
   --script: 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', 'Chalkboard SE', cursive;
 
   position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   margin: 1.1rem 0 2.5rem;
   padding: 2.15rem 1.6rem 1.75rem 2.55rem;
   color: var(--ink);
@@ -47,20 +51,6 @@
   justify-content: space-between;
   gap: 0.9rem 1.5rem;
   margin-bottom: 1.35rem;
-}
-
-.outfit-suggestor-kicker {
-  display: inline-block;
-  margin-bottom: 0.25rem;
-  padding: 0 0.2rem;
-  font-family: var(--script);
-  font-size: 1.02rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: var(--accent);
-  background: linear-gradient(transparent 58%, var(--highlight) 58%);
-  transform: rotate(-1deg);
-  transform-origin: left center;
 }
 
 .outfit-suggestor-head h3 {
@@ -122,6 +112,11 @@
   grid-template-columns: minmax(0, 1.05fr) minmax(235px, 0.95fr);
   gap: 1.8rem 2rem;
   align-items: center;
+  min-width: 0;
+}
+
+.outfit-suggestor-body > * {
+  min-width: 0;
 }
 
 .outfit-stage-wrap {
@@ -180,17 +175,6 @@
 .outfit-layer img {
   transform: translate(var(--item-ox, 0%), var(--item-oy, 0%)) scale(var(--item-scale, 1));
   transform-origin: center center;
-}
-
-.outfit-layer--hanger {
-  top: 7%;
-  left: 50%;
-  z-index: 0;
-  width: 80%;
-  height: 31%;
-  margin-left: -40%;
-  opacity: 0.92;
-  transform: rotate(-1.5deg);
 }
 
 .outfit-face-btn {
@@ -538,10 +522,23 @@
 
 @media (max-width: 680px) {
   .outfit-suggestor {
-    padding: 1.85rem 1rem 1.3rem 1.85rem;
+    transform: none;
+    padding: 1.65rem 0.8rem 1.25rem 1.55rem;
     background-image:
-      linear-gradient(90deg, transparent 0 1.4rem, var(--margin-line) 1.4rem, var(--margin-line) calc(1.4rem + 1px), transparent calc(1.4rem + 1px)),
+      linear-gradient(90deg, transparent 0 1.1rem, var(--margin-line) 1.1rem, var(--margin-line) calc(1.1rem + 1px), transparent calc(1.1rem + 1px)),
       repeating-linear-gradient(to bottom, transparent 0 27px, var(--rule) 27px 28px);
+  }
+
+.outfit-suggestor *,
+.outfit-suggestor *::before,
+.outfit-suggestor *::after {
+  box-sizing: border-box;
+}
+
+.outfit-suggestor::before {
+    width: 88px;
+    height: 20px;
+    top: -9px;
   }
 
   .outfit-suggestor-head {
@@ -551,20 +548,38 @@
 
   .outfit-mix-btn {
     width: 100%;
-    transform: rotate(-0.8deg);
+    transform: none;
+  }
+
+  .outfit-mix-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
   }
 
   .outfit-suggestor-body {
     grid-template-columns: 1fr;
-    gap: 1.6rem;
+    gap: 1.5rem;
   }
 
   .outfit-stage {
-    width: min(100%, 295px);
+    width: min(100%, 290px);
+    transform: none;
+    box-shadow: 3px 4px 0 rgba(29, 27, 24, 0.88);
   }
 
   .outfit-controls {
-    transform: rotate(-0.4deg);
+    transform: none;
+    box-shadow: 2px 3px 0 rgba(29, 27, 24, 0.13);
+  }
+
+  .outfit-controls::before {
+    right: 14px;
+    width: 54px;
+    height: 16px;
+    top: -8px;
+  }
+
+  .outfit-control-value {
+    min-width: 74px;
   }
 }
 

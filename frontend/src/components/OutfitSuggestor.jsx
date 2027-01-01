@@ -3,7 +3,6 @@ import axios from 'axios';
 import faceUn from '../assets/face-un.png';
 import faceDeux from '../assets/face-deux.png';
 import faceTrois from '../assets/face-trois.png';
-import hangerIllustration from '../assets/hanger.png';
 import './OutfitSuggestor.css';
 
 const FACES = [faceUn, faceDeux, faceTrois];
@@ -224,7 +223,6 @@ const OutfitSuggestor = () => {
     <section className="outfit-suggestor" aria-labelledby="outfit-suggestor-title">
       <div className="outfit-suggestor-head">
         <div>
-          <span className="outfit-suggestor-kicker">Mix &amp; match</span>
           <h3 id="outfit-suggestor-title">Outfit Suggestor</h3>
           <p>Stack pieces from the Blum wardrobe and let the shuffle build a full look.</p>
         </div>
@@ -263,9 +261,6 @@ const OutfitSuggestor = () => {
         <div className="outfit-suggestor-body">
           <div className="outfit-stage-wrap">
             <div className="outfit-stage" aria-label="Suggested outfit preview" role="group">
-              <div className="outfit-layer outfit-layer--hanger" aria-hidden="true">
-                <img src={hangerIllustration} alt="" draggable="false" />
-              </div>
               <button
                 type="button"
                 className="outfit-face-btn"

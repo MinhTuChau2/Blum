@@ -136,93 +136,53 @@ const Fits = () => {
   }, []);
 
   return (
-    <div style={{ maxWidth: '800px', margin: 'auto', padding: '1rem' }}>
-      <h2 style={{ textAlign: 'left', fontSize: '2rem', marginBottom: '0.25rem' }}>Daily Fits</h2>
-      <p style={{ color: '#666', marginBottom: '2rem' }}>What I wore, one day at a time.</p>
+    <div className="fits-page">
+      <header className="fits-header">
+        <h2>Daily Fits</h2>
+        <p>What I wore, one day at a time.</p>
+      </header>
 
       <OutfitSuggestor />
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '2rem' }}>
+        <div className="fits-loading">
           <img src={Orange} alt="Loading..." className="flower-spinner" />
           <p>Waking up Render server... please wait 🌼</p>
         </div>
       ) : error ? (
-        <p style={{ color: 'red' }}>{error}</p>
+        <p className="fits-error">{error}</p>
       ) : fits.length === 0 ? (
-        <p style={styles.empty}>No fits posted yet. Check back soon!</p>
+        <p className="fits-empty">No fits posted yet. Check back soon!</p>
       ) : (
-        fits.map((fit, index) => {
-          const heading = fit.title || formatDate(fit.date) || 'Daily Fit';
-          return (
-            <article key={fit._id} style={styles.fit}>
-              <div style={styles.header}>
-                <span style={styles.number}>#{fits.length - index}</span>
-                <div>
-                  <h3 style={styles.title}>{heading}</h3>
-                  {fit.title && fit.date && <p style={styles.date}>{formatDate(fit.date)}</p>}
+        <div className="fits-list">
+          {fits.map((fit, index) => {
+            const heading = fit.title || formatDate(fit.date) || 'Daily Fit';
+            return (
+              <article key={fit._id} className="fit-card">
+                <div className="fit-card-head">
+                  <span className="fit-number">#{fits.length - index}</span>
+                  <div>
+                    <h3 className="fit-title">{heading}</h3>
+                    {fit.title && fit.date && <p className="fit-date">{formatDate(fit.date)}</p>}
+                  </div>
                 </div>
-              </div>
 
-              <FitCarousel images={fit.images} title={heading} />
+                <FitCarousel images={fit.images} title={heading} />
 
-              {fit.description && (
-                <div style={styles.description}>
-                  {fit.description.split('\n').filter(Boolean).map((para, i) => (
-                    <p key={i} style={{ marginBottom: '0.75em' }}>{para}</p>
-                  ))}
-                </div>
-              )}
-            </article>
-          );
-        })
+                {fit.description && (
+                  <div className="fit-description">
+                    {fit.description.split('\n').filter(Boolean).map((para, i) => (
+                      <p key={i}>{para}</p>
+                    ))}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
       )}
     </div>
   );
-};
-
-const styles = {
-  fit: {
-    border: '2px solid #333',
-    borderRadius: '8px',
-    backgroundColor: 'white',
-    padding: '1.5rem',
-    marginBottom: '2rem',
-  },
-  header: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: '0.75rem',
-    marginBottom: '1rem',
-  },
-  number: {
-    backgroundColor: '#ff7b00',
-    color: 'white',
-    fontWeight: 'bold',
-    fontSize: '0.85rem',
-    padding: '2px 8px',
-    borderRadius: '4px',
-    flexShrink: 0,
-    marginTop: '6px',
-  },
-  title: {
-    fontSize: '1.5rem',
-    margin: 0,
-    color: '#333',
-  },
-  date: {
-    fontSize: '0.9rem',
-    color: '#666',
-    margin: '0.25rem 0 0',
-  },
-  description: {
-    fontSize: '1rem',
-    lineHeight: '1.6',
-    color: '#444',
-  },
-  empty: {
-    color: '#666',
-  },
 };
 
 export default Fits;

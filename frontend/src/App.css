@@ -64,6 +64,7 @@
   color: var(--blum-text-ink);
   padding: var(--blum-space-4);
   border-radius: var(--blum-radius-md);
+  overflow-x: hidden;
   overflow-y: auto;
 }
 
