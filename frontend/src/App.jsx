@@ -70,6 +70,25 @@ function AppWrapper() {
   // If on /articles, set flowers behind everything
   const flowerZIndex = location.pathname === '/articles' ? -1 : 0;
 
+  const handleFitsNavClick = () => {
+    if (typeof window === 'undefined' || window.innerWidth > 768) return;
+
+    let attempts = 0;
+    const scrollToFits = () => {
+      const target = document.querySelector('.fits-page');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      if (attempts < 30) {
+        attempts += 1;
+        window.setTimeout(scrollToFits, 100);
+      }
+    };
+
+    window.setTimeout(scrollToFits, 220);
+  };
+
   return (
     <div className="app-container">
       <RotatingFlowers zIndex={flowerZIndex} />
@@ -80,7 +99,7 @@ function AppWrapper() {
 
       <div className="main-layout">
         <nav className="sidebar">
-          <Link to="/fits" title="Daily Fits">
+          <Link to="/fits" title="Daily Fits" onClick={handleFitsNavClick}>
             <img
               src={fitsIcon}
               alt="Daily Fits"
