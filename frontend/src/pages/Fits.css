@@ -1,7 +1,7 @@
 .fits-page {
   --ink: #1d1b18;
   --ink-soft: #55504a;
-  --paper: #fdfaf0;
+  --paper: #ffffff;
   --paper-edge: #e7dfcb;
   --rule: rgba(86, 128, 168, 0.18);
   --margin-line: rgba(188, 96, 96, 0.32);
@@ -181,7 +181,7 @@
   width: 100%;
   max-width: 100%;
   border: 1px solid #cfc5af;
-  background: #fffdf7;
+  background: #ffffff;
   box-shadow: 0 5px 12px rgba(44, 39, 28, 0.12);
 }
 

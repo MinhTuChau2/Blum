@@ -1,7 +1,7 @@
 .outfit-suggestor {
   --ink: #1d1b18;
   --ink-soft: #55504a;
-  --paper: #fdfaf0;
+  --paper: #ffffff;
   --paper-edge: #e7dfcb;
   --rule: rgba(86, 128, 168, 0.18);
   --margin-line: rgba(188, 96, 96, 0.32);
@@ -146,7 +146,7 @@
   overflow: hidden;
   border: 1.5px solid #2e2a24;
   border-radius: 10px 14px 9px 13px / 13px 9px 14px 10px;
-  background-color: #fffdf7;
+  background-color: #ffffff;
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0 23px,
@@ -302,7 +302,7 @@
   padding: 1.05rem 1.05rem 1.1rem;
   border: 1.5px dashed #9a917e;
   border-radius: 8px 15px 9px 13px / 13px 9px 15px 8px;
-  background: #fffdf7;
+  background: #ffffff;
   box-shadow: 3px 4px 0 rgba(29, 27, 24, 0.13);
   transform: rotate(-0.9deg);
 }
@@ -382,7 +382,7 @@
   height: 29px;
   border: 1.5px solid var(--ink);
   border-radius: 52% 48% 46% 54% / 48% 54% 46% 52%;
-  background: #fffdf7;
+  background: #ffffff;
   color: var(--ink);
   font-size: 0.9rem;
   line-height: 1;
@@ -392,7 +392,7 @@
 
 .outfit-arrow-btn:hover:not(:disabled) {
   background: var(--accent);
-  color: #fffdf7;
+  color: #ffffff;
   transform: rotate(-4deg) scale(1.06);
 }
 
@@ -419,7 +419,7 @@
   padding: 2rem 1.15rem;
   border: 1.5px dashed #b4ab97;
   border-radius: 8px 16px 10px 14px / 14px 10px 16px 8px;
-  background: #fffdf7;
+  background: #ffffff;
   text-align: center;
   color: var(--ink-soft);
   font-family: var(--script);
@@ -468,7 +468,7 @@
   overflow: hidden;
   border: 1.5px solid #9a917e;
   border-radius: 10px 14px 9px 13px / 13px 9px 14px 10px;
-  background-color: #fffdf7;
+  background-color: #ffffff;
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0 23px,
@@ -480,7 +480,7 @@
 .outfit-skeleton {
   position: absolute;
   border-radius: 12px 16px 10px 14px;
-  background: linear-gradient(90deg, #efe9d9 25%, #f9f5e9 50%, #efe9d9 75%);
+  background: linear-gradient(90deg, #ededed 25%, #fafafa 50%, #ededed 75%);
   background-size: 200% 100%;
   animation: outfit-shimmer 1.3s linear infinite;
 }

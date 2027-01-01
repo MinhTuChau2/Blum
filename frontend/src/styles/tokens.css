@@ -59,7 +59,7 @@
   --blum-fs-3xl: 2rem;
 
   /* Font stacks */
-  --blum-font-serif: 'Georgia', 'Times New Roman', serif;
+  --blum-font-serif: 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', 'Chalkboard SE', cursive;
   --blum-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
 
