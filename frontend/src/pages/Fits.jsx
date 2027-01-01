@@ -60,8 +60,10 @@ const FitCarousel = ({ images, title }) => {
           alt={`${title} - view ${activeIdx + 1}`}
           style={{
             width: '100%',
+            height: 'auto',
             maxHeight: '560px',
-            objectFit: 'cover',
+            objectFit: 'contain',
+            backgroundColor: '#fafafa',
             borderRadius: '8px',
             display: 'block',
           }}

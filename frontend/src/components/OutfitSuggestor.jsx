@@ -1,6 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
+import faceUn from '../assets/face-un.png';
+import faceDeux from '../assets/face-deux.png';
+import faceTrois from '../assets/face-trois.png';
+import hangerIllustration from '../assets/hanger.png';
 import './OutfitSuggestor.css';
+
+const FACES = [faceUn, faceDeux, faceTrois];
+
+const pickRandomFace = (current) => {
+  if (FACES.length < 2) return 0;
+  let next = current;
+  while (next === current) {
+    next = Math.floor(Math.random() * FACES.length);
+  }
+  return next;
+};
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://blum-backend.onrender.com';
 
@@ -64,71 +79,10 @@ const buildRandomOutfit = (bySlot, previous = EMPTY_OUTFIT) => {
   return next;
 };
 
-const FaceIllustration = () => (
-  <svg
-    viewBox="0 0 220 250"
-    className="outfit-face-svg"
-    role="img"
-    aria-label="Hand-drawn face illustration"
-  >
-    <path
-      d="M78 188 C78 208 74 225 68 242 L152 242 C146 225 142 208 142 188 Z"
-      fill="#f3dfcf"
-      stroke="#111"
-      strokeWidth="6"
-      strokeLinejoin="round"
-    />
-    <ellipse cx="42" cy="122" rx="13" ry="19" fill="#f3dfcf" stroke="#111" strokeWidth="6" />
-    <ellipse cx="178" cy="122" rx="13" ry="19" fill="#f3dfcf" stroke="#111" strokeWidth="6" />
-    <path
-      d="M42 104 C42 46 74 14 110 14 C146 14 178 46 178 104 C178 158 148 196 110 196 C72 196 42 158 42 104 Z"
-      fill="#f7eadf"
-      stroke="#111"
-      strokeWidth="6"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M40 112 C31 46 65 4 112 5 C158 6 188 44 180 112 C173 86 163 66 144 58 C128 51 121 64 105 62 C78 60 55 78 40 112 Z"
-      fill="#111"
-    />
-    <path
-      d="M69 114 C77 106 89 106 97 113"
-      fill="none"
-      stroke="#111"
-      strokeWidth="5"
-      strokeLinecap="round"
-    />
-    <path
-      d="M123 113 C131 106 143 106 151 114"
-      fill="none"
-      stroke="#111"
-      strokeWidth="5"
-      strokeLinecap="round"
-    />
-    <circle cx="83" cy="126" r="4.5" fill="#111" />
-    <circle cx="137" cy="126" r="4.5" fill="#111" />
-    <path
-      d="M110 130 C107 140 105 146 112 148"
-      fill="none"
-      stroke="#111"
-      strokeWidth="4"
-      strokeLinecap="round"
-    />
-    <path
-      d="M91 160 C102 171 118 171 129 160"
-      fill="none"
-      stroke="#111"
-      strokeWidth="5"
-      strokeLinecap="round"
-    />
-    <ellipse cx="67" cy="147" rx="14" ry="8" fill="#ff7b00" opacity="0.32" />
-    <ellipse cx="153" cy="147" rx="14" ry="8" fill="#ff7b00" opacity="0.32" />
-  </svg>
-);
-
 const OutfitSuggestor = () => {
   const [items, setItems] = useState([]);
   const [outfit, setOutfit] = useState(EMPTY_OUTFIT);
+  const [faceIndex, setFaceIndex] = useState(() => Math.floor(Math.random() * FACES.length));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -165,6 +119,11 @@ const OutfitSuggestor = () => {
   const handleSuggestMix = () => {
     if (items.length === 0) return;
     setOutfit((prev) => buildRandomOutfit(bySlot, prev));
+    setFaceIndex((prev) => pickRandomFace(prev));
+  };
+
+  const handleCycleFace = () => {
+    setFaceIndex((prev) => (prev + 1) % FACES.length);
   };
 
   const cycleSlot = (slot, direction) => {
@@ -304,9 +263,18 @@ const OutfitSuggestor = () => {
         <div className="outfit-suggestor-body">
           <div className="outfit-stage-wrap">
             <div className="outfit-stage" aria-label="Suggested outfit preview" role="group">
-              <div className="outfit-layer outfit-layer--face">
-                <FaceIllustration />
+              <div className="outfit-layer outfit-layer--hanger" aria-hidden="true">
+                <img src={hangerIllustration} alt="" draggable="false" />
               </div>
+              <button
+                type="button"
+                className="outfit-face-btn"
+                onClick={handleCycleFace}
+                aria-label="Change face doodle"
+                title="Tap to change the face"
+              >
+                <img src={FACES[faceIndex]} alt="Hand-drawn face doodle" draggable="false" />
+              </button>
               {SLOT_ORDER.map(renderLayer)}
               {!hasVisibleOutfit && (
                 <p className="outfit-stage-empty">Add garments to the wardrobe to see a full look.</p>

@@ -8,6 +8,8 @@
   flex-direction: column;
   padding: 0;
   margin: 0;
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .brand-header {
@@ -58,6 +60,7 @@
 /* Main content section */
 .content {
   flex: 1;
+  min-width: 0;
   color: var(--blum-text-ink);
   padding: var(--blum-space-4);
   border-radius: var(--blum-radius-md);
