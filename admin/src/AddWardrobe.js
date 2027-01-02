@@ -12,7 +12,6 @@ const SLOT_OPTIONS = [
   { value: 'dress', label: 'Dress / One-piece' },
   { value: 'belt', label: 'Belt' },
   { value: 'shoes', label: 'Shoes' },
-  { value: 'accessory', label: 'Accessory / Bag' },
 ];
 
 const SLOT_LABELS = Object.fromEntries(SLOT_OPTIONS.map((option) => [option.value, option.label]));
@@ -22,7 +21,6 @@ const CATEGORY_LABELS = {
   bottom: 'AI: Bottom',
   one_piece: 'AI: One-piece',
   shoes: 'AI: Shoes',
-  accessory: 'AI: Accessory',
 };
 
 const API_TIMEOUT = 130000;
@@ -175,7 +173,8 @@ const AddWardrobe = () => {
       setLoading(true);
       setLoadError('');
       const res = await api.get('/outfit-items');
-      setItems(res.data || []);
+      const loaded = Array.isArray(res.data) ? res.data : [];
+      setItems(loaded.filter((item) => SLOT_OPTIONS.some((option) => option.value === item.slot)));
     } catch (err) {
       console.error('Fetch wardrobe error:', err);
       setLoadError('Failed to load wardrobe items.');

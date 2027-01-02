@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
-const CATEGORIES = ['top', 'bottom', 'one_piece', 'shoes', 'accessory'];
-const SLOTS = ['hat', 'top', 'outerwear', 'bottom', 'dress', 'belt', 'shoes', 'accessory'];
+const CATEGORIES = ['top', 'bottom', 'one_piece', 'shoes'];
+const SLOTS = ['hat', 'top', 'outerwear', 'bottom', 'dress', 'belt', 'shoes'];
 
 const clothingItemSchema = new mongoose.Schema(
   {

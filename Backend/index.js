@@ -251,7 +251,6 @@ const CATEGORY_TO_SLOT = {
   bottom: 'bottom',
   one_piece: 'dress',
   shoes: 'shoes',
-  accessory: 'accessory',
 };
 
 const VALID_CATEGORIES = ClothingItem.CATEGORIES;
@@ -433,7 +432,8 @@ app.post(
           const buffer = Buffer.from(segment.base64Image, 'base64');
           if (!buffer.length) continue;
 
-          const slot = CATEGORY_TO_SLOT[segment.category] || 'accessory';
+          const slot = CATEGORY_TO_SLOT[segment.category];
+          if (!slot) continue;
           const result = await uploadBufferToCloudinary(buffer, {
             folder: `blum_wardrobe/${slot}`,
             resource_type: 'image',

@@ -34,7 +34,6 @@ CATEGORY_LABELS = {
     "bottom": [5, 6],
     "one_piece": [7],
     "shoes": [9, 10],
-    "accessory": [1, 3, 8, 16, 17],
 }
 
 # Canonical transparent frame per category. Padding only: garment pixels are
@@ -45,7 +44,6 @@ CATEGORY_CANVAS_ASPECT = {
     "bottom": 0.66,
     "one_piece": 0.56,
     "shoes": 1.3,
-    "accessory": 0.72,
 }
 
 MAX_OUTPUT_SIDE = 768

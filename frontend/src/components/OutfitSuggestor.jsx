@@ -8,13 +8,15 @@ import './OutfitSuggestor.css';
 const FACES = [faceUn, faceDeux, faceTrois];
 
 // The face starts at left 36.5% / top 2.5% and is 27% x 21% of the stage.
-// It may be dragged anywhere inside the stage, clamped to this invisible box.
-const FACE_BOX_INSET = 2;
+// It may be dragged inside this smaller invisible box in the head area only.
+const FACE_DRAG_BOX = { left: 15, top: 1, right: 15, bottom: 72 };
 const FACE_HOME = { left: 36.5, top: 2.5, width: 27, height: 21 };
-const FACE_MIN_X = FACE_BOX_INSET - FACE_HOME.left;
-const FACE_MAX_X = 100 - FACE_BOX_INSET - (FACE_HOME.left + FACE_HOME.width);
-const FACE_MIN_Y = FACE_BOX_INSET - FACE_HOME.top;
-const FACE_MAX_Y = 100 - FACE_BOX_INSET - (FACE_HOME.top + FACE_HOME.height);
+const FACE_MIN_X = FACE_DRAG_BOX.left - FACE_HOME.left;
+const FACE_MAX_X =
+  100 - FACE_DRAG_BOX.right - (FACE_HOME.left + FACE_HOME.width);
+const FACE_MIN_Y = FACE_DRAG_BOX.top - FACE_HOME.top;
+const FACE_MAX_Y =
+  100 - FACE_DRAG_BOX.bottom - (FACE_HOME.top + FACE_HOME.height);
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -29,7 +31,7 @@ const pickRandomFace = (current) => {
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://blum-backend.onrender.com';
 
-const SLOT_ORDER = ['hat', 'top', 'outerwear', 'dress', 'bottom', 'belt', 'shoes', 'accessory'];
+const SLOT_ORDER = ['hat', 'top', 'outerwear', 'dress', 'bottom', 'belt', 'shoes'];
 
 const SLOT_LABELS = {
   hat: 'Hat',
@@ -39,10 +41,9 @@ const SLOT_LABELS = {
   bottom: 'Bottom',
   belt: 'Belt',
   shoes: 'Shoes',
-  accessory: 'Accessory',
 };
 
-const OPTIONAL_SLOTS = new Set(['hat', 'outerwear', 'dress', 'belt', 'accessory']);
+const OPTIONAL_SLOTS = new Set(['hat', 'outerwear', 'dress', 'belt']);
 
 const EMPTY_OUTFIT = Object.fromEntries(SLOT_ORDER.map((slot) => [slot, null]));
 
@@ -106,7 +107,8 @@ const OutfitSuggestor = () => {
       setLoading(true);
       setError('');
       const res = await axios.get(`${API_BASE}/outfit-items`);
-      setItems(Array.isArray(res.data) ? res.data : []);
+      const loaded = Array.isArray(res.data) ? res.data : [];
+      setItems(loaded.filter((item) => SLOT_ORDER.includes(item.slot)));
     } catch (err) {
       console.error('Error loading wardrobe:', err);
       setError('Failed to load the wardrobe');
