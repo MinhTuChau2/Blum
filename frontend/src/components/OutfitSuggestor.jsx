@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import faceUn from '../assets/face-un.png';
 import faceDeux from '../assets/face-deux.png';
@@ -6,6 +6,17 @@ import faceTrois from '../assets/face-trois.png';
 import './OutfitSuggestor.css';
 
 const FACES = [faceUn, faceDeux, faceTrois];
+
+// The face starts at left 36.5% / top 2.5% and is 27% x 21% of the stage.
+// It may be dragged anywhere inside the stage, clamped to this invisible box.
+const FACE_BOX_INSET = 2;
+const FACE_HOME = { left: 36.5, top: 2.5, width: 27, height: 21 };
+const FACE_MIN_X = FACE_BOX_INSET - FACE_HOME.left;
+const FACE_MAX_X = 100 - FACE_BOX_INSET - (FACE_HOME.left + FACE_HOME.width);
+const FACE_MIN_Y = FACE_BOX_INSET - FACE_HOME.top;
+const FACE_MAX_Y = 100 - FACE_BOX_INSET - (FACE_HOME.top + FACE_HOME.height);
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 const pickRandomFace = (current) => {
   if (FACES.length < 2) return 0;
@@ -82,8 +93,13 @@ const OutfitSuggestor = () => {
   const [items, setItems] = useState([]);
   const [outfit, setOutfit] = useState(EMPTY_OUTFIT);
   const [faceIndex, setFaceIndex] = useState(() => Math.floor(Math.random() * FACES.length));
+  const [faceOffset, setFaceOffset] = useState({ x: 0, y: 0 });
+  const [faceDragging, setFaceDragging] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const stageRef = useRef(null);
+  const faceDragRef = useRef(null);
+  const suppressFaceClickRef = useRef(false);
 
   const loadItems = useCallback(async () => {
     try {
@@ -122,7 +138,64 @@ const OutfitSuggestor = () => {
   };
 
   const handleCycleFace = () => {
+    if (suppressFaceClickRef.current) {
+      suppressFaceClickRef.current = false;
+      return;
+    }
     setFaceIndex((prev) => (prev + 1) % FACES.length);
+  };
+
+  const handleFacePointerDown = (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    faceDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startOffset: faceOffset,
+      moved: false,
+    };
+    suppressFaceClickRef.current = false;
+  };
+
+  const handleFacePointerMove = (event) => {
+    const drag = faceDragRef.current;
+    const stage = stageRef.current;
+    if (!drag || !stage || drag.pointerId !== event.pointerId) return;
+
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+    if (!drag.moved) {
+      if (Math.hypot(deltaX, deltaY) < 5) return;
+      drag.moved = true;
+      setFaceDragging(true);
+    }
+
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const nextX = clamp(
+      drag.startOffset.x + (deltaX / rect.width) * 100,
+      FACE_MIN_X,
+      FACE_MAX_X
+    );
+    const nextY = clamp(
+      drag.startOffset.y + (deltaY / rect.height) * 100,
+      FACE_MIN_Y,
+      FACE_MAX_Y
+    );
+    setFaceOffset({ x: nextX, y: nextY });
+  };
+
+  const endFaceDrag = (event) => {
+    const drag = faceDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (drag.moved) suppressFaceClickRef.current = true;
+    faceDragRef.current = null;
+    setFaceDragging(false);
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
   };
 
   const cycleSlot = (slot, direction) => {
@@ -260,13 +333,21 @@ const OutfitSuggestor = () => {
       ) : (
         <div className="outfit-suggestor-body">
           <div className="outfit-stage-wrap">
-            <div className="outfit-stage" aria-label="Suggested outfit preview" role="group">
+            <div className="outfit-stage" ref={stageRef} aria-label="Suggested outfit preview" role="group">
               <button
                 type="button"
-                className="outfit-face-btn"
+                className={`outfit-face-btn${faceDragging ? ' is-dragging' : ''}`}
+                style={{
+                  '--face-ox': `${faceOffset.x}%`,
+                  '--face-oy': `${faceOffset.y}%`,
+                }}
                 onClick={handleCycleFace}
+                onPointerDown={handleFacePointerDown}
+                onPointerMove={handleFacePointerMove}
+                onPointerUp={endFaceDrag}
+                onPointerCancel={endFaceDrag}
                 aria-label="Change face doodle"
-                title="Tap to change the face"
+                title="Drag to move the face, tap to change it"
               >
                 <img src={FACES[faceIndex]} alt="Hand-drawn face doodle" draggable="false" />
               </button>

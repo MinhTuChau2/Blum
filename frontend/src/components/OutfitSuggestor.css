@@ -179,8 +179,8 @@
 
 .outfit-face-btn {
   position: absolute;
-  top: 2.5%;
-  left: 50%;
+  top: calc(2.5% + var(--face-oy, 0%));
+  left: calc(50% + var(--face-ox, 0%));
   z-index: 5;
   display: flex;
   align-items: center;
@@ -192,8 +192,14 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
   pointer-events: auto;
+}
+
+.outfit-face-btn.is-dragging {
+  cursor: grabbing;
 }
 
 .outfit-face-btn img {
@@ -204,10 +210,18 @@
   transform: rotate(-2deg);
   transition: transform 0.18s ease;
   user-select: none;
+  pointer-events: none;
 }
 
-.outfit-face-btn:hover img {
+.outfit-face-btn:hover img,
+.outfit-face-btn.is-dragging img {
   transform: rotate(3.5deg) scale(1.05);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .outfit-face-btn img {
+    transition: none;
+  }
 }
 
 .outfit-face-btn:focus-visible {
